@@ -4,3 +4,5 @@ __pycache__/
 *.pyc
 ~$*.docx
 backups/
+auto_savepoint.log
+auto_savepoint.err.log
