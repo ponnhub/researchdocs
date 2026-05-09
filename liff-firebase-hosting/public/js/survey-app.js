@@ -3,7 +3,14 @@
  * เปลี่ยนไฟล์คำถาม: ?src=/data/อื่น.json
  */
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  collection,
+  addDoc,
+  serverTimestamp,
+} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import { firebaseConfig, liffId, tenantDocId } from "./firebase-config.js";
 
 function useDevMockData() {
@@ -737,6 +744,17 @@ function prefillInterviewFields(form, member) {
   }
 }
 
+function getOrInitDb() {
+  const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+  return getFirestore(app);
+}
+
+function extractFirestoreIndexUrl(err) {
+  const msg = String(err?.message || err || "");
+  const m = msg.match(/https:\/\/console\.firebase\.google\.com\/[^\s)]+/);
+  return m ? m[0] : null;
+}
+
 async function fetchMemberProfileForPrefill(isDevMode) {
   // local/dev mode intentionally stays offline for quick UI iteration
   if (isDevMode) return null;
@@ -760,13 +778,36 @@ async function fetchMemberProfileForPrefill(isDevMode) {
   const userId = profile?.userId;
   if (!userId) return null;
 
-  const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
-  const db = getFirestore(app);
+  const db = getOrInitDb();
   const ref = doc(db, "tenants", tenantDocId, "members", userId);
   const snap = await getDoc(ref);
   const exists = typeof snap.exists === "function" ? snap.exists() : snap.exists;
   if (!exists) return null;
   return snap.data();
+}
+
+async function saveResponseToFirestore(payload, isDevMode) {
+  if (isDevMode) return { skipped: true, reason: "dev_mode" };
+  if (!isFirebaseConfigured()) return { skipped: true, reason: "firebase_not_configured" };
+  try {
+    const db = getOrInitDb();
+    await addDoc(collection(db, "tenants", tenantDocId, "interviewResponses"), {
+      ...payload,
+      createdAt: serverTimestamp(),
+      source: isLikelyExternalBrowser() ? "external_browser" : "line_client",
+      respondent: {
+        fullRankName: payload.answers?.["q1-0"] || "",
+        position: payload.answers?.["q1-1"] || "",
+      },
+    });
+    return { saved: true };
+  } catch (e) {
+    return {
+      saved: false,
+      error: e?.message || String(e),
+      indexUrl: extractFirestoreIndexUrl(e),
+    };
+  }
 }
 
 function main() {
@@ -780,6 +821,7 @@ function main() {
   const errEl = document.getElementById("survey-error");
   const errMsg = document.getElementById("survey-error-msg");
   const done = document.getElementById("survey-done");
+  const doneSave = document.getElementById("survey-done-save-status");
   const externalBrowser = isLikelyExternalBrowser();
 
   if (externalBrowser) {
@@ -847,6 +889,21 @@ function main() {
       submittedAt: new Date().toISOString(),
       answers,
     };
+
+    saveResponseToFirestore(payload, isDevMode).then((res) => {
+      if (!doneSave) return;
+      if (res?.saved) {
+        doneSave.textContent = "บันทึกคำตอบเข้าระบบเรียบร้อย";
+      } else if (res?.skipped) {
+        doneSave.textContent = "บันทึกเฉพาะในเครื่อง (โหมดทดสอบ)";
+      } else {
+        if (res?.indexUrl) {
+          doneSave.innerHTML = `ส่งคำตอบแล้ว แต่ระบบต้องสร้างดัชนีก่อน: <a href="${res.indexUrl}" target="_blank" rel="noopener">กดสร้างดัชนี (index)</a>`;
+        } else {
+          doneSave.textContent = "ส่งคำตอบแล้ว แต่ยังไม่สามารถบันทึกเข้าระบบได้";
+        }
+      }
+    });
 
     console.log("questionnaire payload", payload);
 

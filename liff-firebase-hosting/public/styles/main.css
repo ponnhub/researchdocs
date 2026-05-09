@@ -467,3 +467,62 @@ body {
   margin: 0;
   cursor: pointer;
 }
+
+.admin-main {
+  max-width: 68rem;
+}
+
+.admin-pin-card {
+  max-width: 28rem;
+  margin: 0 auto;
+}
+
+.admin-pin-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.admin-pin-input {
+  flex: 1;
+}
+
+.admin-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.75rem;
+}
+
+.admin-kpi {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.75rem;
+  background: #fafcfd;
+}
+
+.admin-kpi__label {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.admin-kpi__value {
+  margin-top: 0.3rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.admin-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.admin-submissions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.admin-submission details {
+  margin-top: 0.5rem;
+}

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>JWC67 — หน้าผู้ดูแลแบบสัมภาษณ์</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles/main.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar__row">
+        <div>
+          <h1 class="topbar__title">หน้าผู้ดูแลแบบสัมภาษณ์</h1>
+          <p class="topbar__sub">สรุปผลและรายละเอียดคำตอบ</p>
+        </div>
+        <a href="/survey.html" class="topbar__link">ไปหน้าแบบสัมภาษณ์</a>
+      </div>
+    </header>
+
+    <main class="main admin-main">
+      <section id="admin-pin-card" class="card admin-pin-card">
+        <h2 class="card__h">ยืนยันสิทธิ์เข้าดูข้อมูล</h2>
+        <p class="muted small">กรุณาใส่รหัส PIN เพื่อเข้าสู่หน้าผู้ดูแล</p>
+        <div class="admin-pin-row">
+          <input id="admin-pin-input" class="survey-input admin-pin-input" type="password" inputmode="numeric" placeholder="PIN" />
+          <button id="admin-pin-submit" class="btn btn--primary" type="button">เข้าสู่ระบบ</button>
+        </div>
+        <p id="admin-pin-error" class="card__msg" hidden>PIN ไม่ถูกต้อง</p>
+      </section>
+
+      <section id="admin-dashboard" hidden>
+        <section class="card">
+          <h2 class="card__h">ภาพรวม</h2>
+          <div class="admin-kpi-grid">
+            <div class="admin-kpi">
+              <div class="admin-kpi__label">จำนวนคำตอบทั้งหมด</div>
+              <div id="kpi-total" class="admin-kpi__value">-</div>
+            </div>
+            <div class="admin-kpi">
+              <div class="admin-kpi__label">ผู้ยินยอมใช้ข้อมูล</div>
+              <div id="kpi-consent" class="admin-kpi__value">-</div>
+            </div>
+            <div class="admin-kpi">
+              <div class="admin-kpi__label">ค่าเฉลี่ยระดับความเสี่ยง</div>
+              <div id="kpi-risk-avg" class="admin-kpi__value">-</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="admin-chart-grid">
+          <article class="card">
+            <h3 class="card__h">ประสบการณ์การทำงาน</h3>
+            <canvas id="chart-exp" height="180"></canvas>
+          </article>
+          <article class="card">
+            <h3 class="card__h">ช่องทางดิจิทัลที่ใช้งาน</h3>
+            <canvas id="chart-channel" height="180"></canvas>
+          </article>
+          <article class="card">
+            <h3 class="card__h">ความพร้อมในการปรับตัว</h3>
+            <canvas id="chart-ready" height="180"></canvas>
+          </article>
+          <article class="card">
+            <h3 class="card__h">ระดับความเสี่ยงด้านข้อมูล</h3>
+            <canvas id="chart-risk" height="180"></canvas>
+          </article>
+        </section>
+
+        <section class="card">
+          <h2 class="card__h">คำตอบแต่ละฉบับ</h2>
+          <div id="admin-submissions" class="admin-submissions"></div>
+        </section>
+      </section>
+    </main>
+
+    <script type="module" src="/js/admin-app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,264 @@
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { firebaseConfig, tenantDocId } from "./firebase-config.js";
+
+const ADMIN_PIN = "6767";
+
+const EXPERIENCE_LABELS = {
+  exp1: "น้อยกว่า 5 ปี",
+  exp2: "5 - 10 ปี",
+  exp3: "11 - 15 ปี",
+  exp4: "มากกว่า 15 ปี",
+};
+
+const READY_LABELS = {
+  r1: "พร้อมมาก",
+  r2: "พร้อมปานกลาง",
+  r3: "พร้อมน้อย",
+  r4: "ยังไม่พร้อม",
+};
+
+const CHANNEL_LABELS = {
+  app1: "LINE",
+  app2: "WhatsApp",
+  app3: "Telegram",
+  app4: "Signal",
+  app5: "Teams / Slack",
+};
+
+function isLocalDev() {
+  const h = location.hostname;
+  const qs = new URLSearchParams(location.search);
+  return h === "localhost" || h === "127.0.0.1" || qs.get("dev") === "1";
+}
+
+function buildMockResponses() {
+  const names = [
+    "น.อ.สมชาย ใจดี",
+    "น.ท.วิทยา แสงทอง",
+    "น.ต.ปกรณ์ ศรีสุข",
+    "พ.อ.กิตติศักดิ์ วงศ์คำ",
+    "พ.ท.ธนกร พูลทรัพย์",
+    "พ.ต.หญิง อรทัย ประเสริฐ",
+    "ร.อ.ณัฐพล บุญมี",
+    "ร.ท.หญิง ปวีณา แก้วคำ",
+    "จ.อ.อนันต์ ชนะชัย",
+    "ส.อ.ธนพล ชูใจ",
+  ];
+  const positions = [
+    "หัวหน้าชุดปฏิบัติการ",
+    "นายทหารวางแผน",
+    "ฝ่ายประสานงานภารกิจ",
+    "ผู้บังคับหมวด",
+    "ผู้ช่วยหัวหน้าฝ่าย",
+  ];
+  const exps = ["exp1", "exp2", "exp3", "exp4"];
+  const channels = [
+    ["app1", "app5"],
+    ["app1", "app2"],
+    ["app1", "app3"],
+    ["app1", "app4"],
+    ["app1", "app5", "app2"],
+  ];
+  const risks = [2, 3, 4, 5, 3, 4, 2, 5, 3, 4];
+  const ready = ["r2", "r3", "r2", "r1", "r2", "r3", "r1", "r2", "r4", "r2"];
+
+  return names.map((name, i) => ({
+    id: `mock_${i + 1}`,
+    formId: "jwc-interview",
+    submittedAt: new Date(Date.now() - i * 86400000).toISOString(),
+    source: "localhost_mock",
+    respondent: {
+      fullRankName: name,
+      position: positions[i % positions.length],
+    },
+    answers: {
+      "q1-0": name,
+      "q1-1": positions[i % positions.length],
+      "q1-2": exps[i % exps.length],
+      "q1-3": channels[i % channels.length],
+      "q2-3": risks[i],
+      "q3-3": ready[i],
+      "q3-5": ["consent_yes"],
+    },
+  }));
+}
+
+function byCountDesc(a, b) {
+  return b[1] - a[1];
+}
+
+function getDb() {
+  const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+  return getFirestore(app);
+}
+
+function extractFirestoreIndexUrl(err) {
+  const msg = String(err?.message || err || "");
+  const m = msg.match(/https:\/\/console\.firebase\.google\.com\/[^\s)]+/);
+  return m ? m[0] : null;
+}
+
+async function loadResponses() {
+  if (isLocalDev()) {
+    return buildMockResponses();
+  }
+  const db = getDb();
+  const snap = await getDocs(collection(db, "tenants", tenantDocId, "interviewResponses"));
+  const rows = [];
+  snap.forEach((d) => rows.push({ id: d.id, ...d.data() }));
+  rows.sort((a, b) => String(b.submittedAt || "").localeCompare(String(a.submittedAt || "")));
+  return rows;
+}
+
+function countBy(rows, extractor) {
+  const map = new Map();
+  rows.forEach((r) => {
+    const vals = extractor(r);
+    if (Array.isArray(vals)) {
+      vals.forEach((v) => map.set(v, (map.get(v) || 0) + 1));
+    } else if (vals != null && vals !== "") {
+      map.set(vals, (map.get(vals) || 0) + 1);
+    }
+  });
+  return map;
+}
+
+function toChartData(counter, labelMap = {}) {
+  const entries = [...counter.entries()].sort(byCountDesc);
+  return {
+    labels: entries.map(([k]) => labelMap[k] || k),
+    values: entries.map(([, v]) => v),
+  };
+}
+
+function renderKpi(rows) {
+  const total = rows.length;
+  const consent = rows.filter((r) => (r.answers?.q3_5 || r.answers?.["q3-5"] || r.answers?.q3_5) !== undefined);
+  const consentYes = rows.filter((r) => {
+    const v = r.answers?.["q3-5"];
+    if (Array.isArray(v)) return v.includes("consent_yes");
+    if (v && typeof v === "object" && Array.isArray(v.choices)) return v.choices.includes("consent_yes");
+    return false;
+  }).length;
+  const risks = rows.map((r) => Number(r.answers?.["q2-3"])).filter((n) => Number.isFinite(n));
+  const avgRisk = risks.length ? (risks.reduce((a, b) => a + b, 0) / risks.length).toFixed(2) : "-";
+
+  document.getElementById("kpi-total").textContent = String(total);
+  document.getElementById("kpi-consent").textContent = total ? `${consentYes}/${total}` : "-";
+  document.getElementById("kpi-risk-avg").textContent = String(avgRisk);
+}
+
+function renderCharts(rows) {
+  const exp = toChartData(countBy(rows, (r) => r.answers?.["q1-2"]), EXPERIENCE_LABELS);
+  const ready = toChartData(countBy(rows, (r) => r.answers?.["q3-3"]), READY_LABELS);
+  const risk = toChartData(countBy(rows, (r) => r.answers?.["q2-3"]));
+  const channels = toChartData(
+    countBy(rows, (r) => {
+      const v = r.answers?.["q1-3"];
+      if (Array.isArray(v)) return v;
+      if (v && typeof v === "object") return [...(v.choices || []), ...(v.other ? ["other"] : [])];
+      return [];
+    }),
+    { ...CHANNEL_LABELS, other: "อื่นๆ" }
+  );
+
+  new Chart(document.getElementById("chart-exp"), {
+    type: "bar",
+    data: { labels: exp.labels, datasets: [{ label: "จำนวนคน", data: exp.values, backgroundColor: "#06c755" }] },
+    options: { responsive: true, plugins: { legend: { display: false } } },
+  });
+  new Chart(document.getElementById("chart-channel"), {
+    type: "doughnut",
+    data: { labels: channels.labels, datasets: [{ data: channels.values }] },
+    options: { responsive: true },
+  });
+  new Chart(document.getElementById("chart-ready"), {
+    type: "bar",
+    data: { labels: ready.labels, datasets: [{ label: "จำนวนคน", data: ready.values, backgroundColor: "#2e7d32" }] },
+    options: { responsive: true, plugins: { legend: { display: false } } },
+  });
+  new Chart(document.getElementById("chart-risk"), {
+    type: "line",
+    data: { labels: risk.labels, datasets: [{ label: "จำนวนคน", data: risk.values, borderColor: "#ef5350", fill: false }] },
+    options: { responsive: true },
+  });
+}
+
+function fmt(v) {
+  if (v == null || v === "") return "-";
+  if (Array.isArray(v)) return v.join(", ");
+  if (typeof v === "object") return JSON.stringify(v);
+  return String(v);
+}
+
+function renderSubmissions(rows) {
+  const host = document.getElementById("admin-submissions");
+  host.innerHTML = "";
+  if (!rows.length) {
+    host.innerHTML = '<p class="muted">ยังไม่มีคำตอบที่บันทึกในระบบ</p>';
+    return;
+  }
+  rows.forEach((r, idx) => {
+    const card = document.createElement("article");
+    card.className = "admin-submission card";
+    const who = r.respondent?.fullRankName || r.answers?.["q1-0"] || "ไม่ระบุชื่อ";
+    const pos = r.respondent?.position || r.answers?.["q1-1"] || "-";
+    card.innerHTML = `
+      <h3 class="card__h">ชุดคำตอบ #${rows.length - idx}</h3>
+      <p class="muted small">ผู้ให้ข้อมูล: ${fmt(who)} | ตำแหน่ง: ${fmt(pos)}</p>
+      <p class="muted small">เวลาส่ง: ${fmt(r.submittedAt)}</p>
+      <details>
+        <summary>ดูคำตอบทั้งหมด</summary>
+        <pre class="survey-json-out">${JSON.stringify(r.answers || {}, null, 2)}</pre>
+      </details>
+    `;
+    host.append(card);
+  });
+}
+
+async function renderDashboard() {
+  const rows = await loadResponses();
+  renderKpi(rows);
+  renderCharts(rows);
+  renderSubmissions(rows);
+}
+
+function unlock() {
+  document.getElementById("admin-pin-card").hidden = true;
+  document.getElementById("admin-dashboard").hidden = false;
+  renderDashboard().catch((e) => {
+    const link = extractFirestoreIndexUrl(e);
+    document.getElementById("admin-submissions").innerHTML = `
+      <p class="card__msg">โหลดข้อมูลไม่สำเร็จ</p>
+      ${
+        link
+          ? `<p class="muted small">Firestore ต้องสร้างดัชนีก่อน: <a href="${link}" target="_blank" rel="noopener">กดสร้างดัชนี (index)</a></p>`
+          : `<p class="muted small">${String(e?.message || e)}</p>`
+      }
+    `;
+  });
+}
+
+function setupPinGate() {
+  const input = document.getElementById("admin-pin-input");
+  const btn = document.getElementById("admin-pin-submit");
+  const err = document.getElementById("admin-pin-error");
+
+  if (sessionStorage.getItem("admin_pin_ok") === "1") {
+    unlock();
+    return;
+  }
+
+  btn.addEventListener("click", () => {
+    if ((input.value || "").trim() === ADMIN_PIN) {
+      sessionStorage.setItem("admin_pin_ok", "1");
+      err.hidden = true;
+      unlock();
+    } else {
+      err.hidden = false;
+    }
+  });
+}
+
+setupPinGate();
