@@ -31,12 +31,26 @@ const TYPE_ALIASES = {
   checkboxes: "multiple",
   linear_scale: "scale",
   dropdown_list: "dropdown",
+  list: "dropdown",
   choice_grid: "grid_single",
   checkbox_grid: "grid_multiple",
 };
 
 function qType(q) {
   return TYPE_ALIASES[q.type] || q.type;
+}
+
+/** รองรับทั้ง min/max ที่ราก และแบบซ้อนใน scale: { min, max, ... } */
+function scaleProps(q) {
+  const s = q.scale && typeof q.scale === "object" ? q.scale : {};
+  return {
+    min: s.min ?? q.min ?? 1,
+    max: s.max ?? q.max ?? 5,
+    step: s.step ?? q.step ?? 1,
+    minLabel: s.minLabel ?? q.minLabel,
+    maxLabel: s.maxLabel ?? q.maxLabel,
+    default: s.default ?? q.default,
+  };
 }
 
 /** บล็อกที่ไม่มีคำตอบ — ไม่นับเลขข้อ */
@@ -80,18 +94,23 @@ function optionsLayoutClass(q) {
 
 const OTHER_VALUE = "__other__";
 
-function attachOtherToggle(radioOrCheckboxContainer, inputName, otherInput, isRadio) {
-  const inputs = radioOrCheckboxContainer.querySelectorAll(isRadio ? `input[name="${inputName}"]` : `input[name="${inputName}"]`);
-  inputs.forEach((inp) => {
-    inp.addEventListener("change", () => {
-      const sel = radioOrCheckboxContainer.querySelector(`input[name="${inputName}"]:checked`);
-      const multiChecked = [...radioOrCheckboxContainer.querySelectorAll(`input[name="${inputName}[]"]:checked`)];
-      const showOther = isRadio
-        ? sel?.value === OTHER_VALUE
-        : radioOrCheckboxContainer.querySelector(`input[name="${inputName}[]"][value="${OTHER_VALUE}"]`)?.checked;
-      otherInput.hidden = !showOther;
-      if (!showOther) otherInput.value = "";
-    });
+function attachOtherFieldListeners(container, inputName, otherRow, isRadio) {
+  const inp = otherRow.querySelector(".survey-other-input");
+  const toggle = () => {
+    let show = false;
+    if (isRadio) {
+      const sel = container.querySelector(`input[type="radio"][name="${inputName}"]:checked`);
+      show = sel?.value === OTHER_VALUE;
+    } else {
+      show = !!container.querySelector(
+        `input[type="checkbox"][name="${inputName}[]"][value="${OTHER_VALUE}"]:checked`
+      );
+    }
+    otherRow.hidden = !show;
+    if (!show && inp) inp.value = "";
+  };
+  container.querySelectorAll('input[type="radio"], input[type="checkbox"]').forEach((node) => {
+    node.addEventListener("change", toggle);
   });
 }
 
@@ -99,15 +118,16 @@ function renderChoiceOtherInput(q, inputName, wrapClass) {
   const otherLabel = q.otherLabel || "อื่นๆ โปรดระบุ:";
   const row = el("div", wrapClass || "survey-other-row");
   row.hidden = true;
-  const lab = el("label", "survey-other-label small muted");
-  lab.textContent = otherLabel;
+  const idOther = `${inputName}_other`;
   const inp = el("input", "survey-input survey-other-input", {
     type: "text",
-    name: `${inputName}_other`,
-    id: `${inputName}_other`,
+    name: idOther,
+    id: idOther,
     placeholder: q.otherPlaceholder || "",
     autocomplete: "off",
   });
+  const lab = el("label", "survey-other-label small muted", { for: idOther });
+  lab.textContent = otherLabel;
   row.append(lab, inp);
   return row;
 }
@@ -146,7 +166,7 @@ function renderQuestion(q, displayIndex) {
     return box;
   }
 
-  if (t === "single" || t === "multiple_choice") {
+  if (t === "single") {
     const fs = el("fieldset", "survey-q survey-fieldset");
     const legend = el("legend", "survey-q__legend");
     legend.textContent = legendText;
@@ -187,12 +207,12 @@ function renderQuestion(q, displayIndex) {
     if (q.allowOther === true) {
       const otherRow = renderChoiceOtherInput(q, inputName);
       fs.append(otherRow);
-      attachOtherToggle(fs, inputName, otherRow.querySelector(".survey-other-input"), true);
+      attachOtherFieldListeners(fs, inputName, otherRow, true);
     }
     return fs;
   }
 
-  if (t === "multiple" || t === "checkboxes") {
+  if (t === "multiple") {
     const fs = el("fieldset", "survey-q survey-fieldset");
     const legend = el("legend", "survey-q__legend");
     legend.textContent = legendText;
@@ -232,12 +252,12 @@ function renderQuestion(q, displayIndex) {
     if (q.allowOther === true) {
       const otherRow = renderChoiceOtherInput(q, inputName);
       fs.append(otherRow);
-      attachOtherToggle(fs, `${inputName}[]`, otherRow.querySelector(".survey-other-input"), false);
+      attachOtherFieldListeners(fs, inputName, otherRow, false);
     }
     return fs;
   }
 
-  if (t === "dropdown" || t === "dropdown_list") {
+  if (t === "dropdown") {
     const wrap = el("div", "survey-q");
     appendQuestionHead(wrap, q, legendText);
     const sel = el("select", "survey-select survey-input", { name: inputName, id: inputName });
@@ -255,7 +275,7 @@ function renderQuestion(q, displayIndex) {
   const wrap = el("div", "survey-q");
   appendQuestionHead(wrap, q, legendText);
 
-  if (t === "text_short" || t === "short_answer") {
+  if (t === "text_short") {
     const inputKind = q.inputKind || q.inputType || "text";
     const allowed = ["text", "email", "url", "tel"];
     const ty = allowed.includes(inputKind) ? inputKind : "text";
@@ -274,7 +294,7 @@ function renderQuestion(q, displayIndex) {
     return wrap;
   }
 
-  if (t === "text_long" || t === "paragraph") {
+  if (t === "text_long") {
     const ta = el("textarea", "survey-input survey-textarea", {
       name: inputName,
       id: inputName,
@@ -288,20 +308,21 @@ function renderQuestion(q, displayIndex) {
     return wrap;
   }
 
-  if (t === "scale" || t === "linear_scale") {
+  if (t === "scale") {
+    const sp = scaleProps(q);
     const row = el("div", "survey-scale");
     const minL = el("span", "survey-scale__edge small muted");
-    minL.textContent = q.minLabel || String(q.min ?? 1);
+    minL.textContent = sp.minLabel || String(sp.min);
     const maxL = el("span", "survey-scale__edge small muted");
-    maxL.textContent = q.maxLabel || String(q.max ?? 5);
+    maxL.textContent = sp.maxLabel || String(sp.max);
     const range = el("input", "survey-range", {
       type: "range",
       name: inputName,
       id: inputName,
-      min: String(q.min ?? 1),
-      max: String(q.max ?? 5),
-      step: String(q.step ?? 1),
-      value: String(q.default ?? q.min ?? 1),
+      min: String(sp.min),
+      max: String(sp.max),
+      step: String(sp.step),
+      value: String(sp.default ?? sp.min),
     });
     const out = el("output", "survey-scale__value", { for: inputName });
     out.textContent = range.value;
@@ -315,20 +336,24 @@ function renderQuestion(q, displayIndex) {
 
   if (t === "rating") {
     const maxStars = Math.min(10, Math.max(2, Number(q.maxStars) || 5));
-    const grp = el("div", "survey-rating", { role: "radiogroup", "aria-label": q.prompt || "ให้คะแนน" });
+    const grp = el("div", "survey-options survey-options--horizontal survey-rating-row");
+    grp.setAttribute("role", "radiogroup");
+    grp.setAttribute("aria-label", q.prompt || "ให้คะแนน");
     for (let n = 1; n <= maxStars; n += 1) {
       const sid = `${inputName}_s${n}`;
-      const inp = el("input", "survey-rating__input", {
+      const row = el("label", "survey-option survey-rating-opt");
+      const inp = el("input", "", {
         type: "radio",
         name: inputName,
         value: String(n),
         id: sid,
       });
-      if (q.required && n === 1) inp.required = true;
-      const lab = el("label", "survey-rating__star", { for: sid });
-      lab.textContent = "★";
-      lab.title = String(n);
-      grp.append(inp, lab);
+      if (q.required && n === maxStars) inp.required = true;
+      row.append(inp);
+      const span = el("span", "");
+      span.textContent = `${n} ★`;
+      row.append(span);
+      grp.append(row);
     }
     wrap.append(grp);
     return wrap;
@@ -387,7 +412,7 @@ function renderQuestion(q, displayIndex) {
     return wrap;
   }
 
-  if (t === "grid_single" || t === "choice_grid") {
+  if (t === "grid_single") {
     const rows = q.rows || [];
     const cols = q.columns || q.options || [];
     const tableWrap = el("div", "survey-grid-wrap");
@@ -432,7 +457,7 @@ function renderQuestion(q, displayIndex) {
     return wrap;
   }
 
-  if (t === "grid_multiple" || t === "checkbox_grid") {
+  if (t === "grid_multiple") {
     const rows = q.rows || [];
     const cols = q.columns || q.options || [];
     const tableWrap = el("div", "survey-grid-wrap");
@@ -487,30 +512,30 @@ function gatherAnswers(schema, form) {
   for (const q of collectAnswerQuestions(schema)) {
     const t = qType(q);
     const inputName = `q_${q.id}`;
-    if (t === "single" || t === "multiple_choice") {
+    if (t === "single") {
       const sel = form.querySelector(`input[name="${inputName}"]:checked`);
       if (!sel) answers[q.id] = null;
       else if (sel.value === OTHER_VALUE && q.allowOther) {
-        const ot = form.querySelector(`#${CSS.escape(`${inputName}_other`)}`);
+        const ot = form.querySelector(`input[name="${inputName}_other"]`);
         answers[q.id] = { other: true, text: (ot?.value || "").trim() };
       } else answers[q.id] = sel.value;
-    } else if (t === "multiple" || t === "checkboxes") {
+    } else if (t === "multiple") {
       const sels = form.querySelectorAll(`input[name="${inputName}[]"]:checked`);
       const vals = [...sels].map((x) => x.value);
       const otherOn = vals.includes(OTHER_VALUE);
       const rest = vals.filter((v) => v !== OTHER_VALUE);
       if (otherOn && q.allowOther) {
-        const ot = form.querySelector(`#${CSS.escape(`${inputName}_other`)}`);
+        const ot = form.querySelector(`input[name="${inputName}_other"]`);
         answers[q.id] = { choices: rest, other: true, otherText: (ot?.value || "").trim() };
       } else answers[q.id] = vals;
-    } else if (t === "dropdown" || t === "dropdown_list") {
+    } else if (t === "dropdown") {
       const sel = form.querySelector(`select[name="${inputName}"]`);
       const v = sel?.value;
       answers[q.id] = v === "" || v == null ? null : v;
-    } else if (t === "text_short" || t === "short_answer" || t === "text_long" || t === "paragraph") {
+    } else if (t === "text_short" || t === "text_long") {
       const inp = form.querySelector(`[name="${inputName}"]`);
       answers[q.id] = inp ? inp.value.trim() : "";
-    } else if (t === "scale" || t === "linear_scale") {
+    } else if (t === "scale") {
       const inp = form.querySelector(`[name="${inputName}"]`);
       answers[q.id] = inp ? Number(inp.value) : null;
     } else if (t === "rating") {
@@ -523,7 +548,7 @@ function gatherAnswers(schema, form) {
     } else if (t === "date" || t === "time" || t === "datetime") {
       const inp = form.querySelector(`[name="${inputName}"]`);
       answers[q.id] = inp ? inp.value : "";
-    } else if (t === "grid_single" || t === "choice_grid") {
+    } else if (t === "grid_single") {
       const obj = {};
       for (const row of q.rows || []) {
         const nm = `${inputName}_${row.id}`;
@@ -531,7 +556,7 @@ function gatherAnswers(schema, form) {
         obj[row.id] = picked ? picked.value : null;
       }
       answers[q.id] = obj;
-    } else if (t === "grid_multiple" || t === "checkbox_grid") {
+    } else if (t === "grid_multiple") {
       const obj = {};
       for (const row of q.rows || []) {
         const nm = `${inputName}_${row.id}[]`;
@@ -553,32 +578,49 @@ function validateRequired(schema, answers) {
     const t = qType(q);
     const v = answers[q.id];
 
-    if (t === "single" || t === "multiple_choice") {
+    if (t === "single") {
       if (v == null) missing.push(q.id);
       else if (typeof v === "object" && v.other && !(v.text && String(v.text).trim())) missing.push(q.id);
       continue;
     }
-    if (t === "multiple" || t === "checkboxes") {
+    if (t === "multiple") {
       if (v == null) missing.push(q.id);
       else if (Array.isArray(v) && v.length === 0) missing.push(q.id);
-      else if (typeof v === "object" && !Array.isArray(v) && v.other && !(v.otherText && String(v.otherText).trim()))
-        missing.push(q.id);
+      else if (typeof v === "object" && !Array.isArray(v)) {
+        const has =
+          (Array.isArray(v.choices) && v.choices.length > 0) ||
+          (v.other === true && v.otherText && String(v.otherText).trim());
+        if (!has) missing.push(q.id);
+      }
       continue;
     }
-    if (t === "grid_single" || t === "choice_grid") {
-      if (q.requireEachRow === false) {
-        if (v == null || typeof v !== "object") missing.push(q.id);
+    if (t === "grid_single") {
+      if (!v || typeof v !== "object") {
+        missing.push(q.id);
         continue;
       }
       const rows = q.rows || [];
-      const bad = rows.some((row) => !v || v[row.id] == null || v[row.id] === "");
+      if (q.requireEachRow === false) {
+        const any = rows.some((row) => v[row.id] != null && v[row.id] !== "");
+        if (!any) missing.push(q.id);
+        continue;
+      }
+      const bad = rows.some((row) => v[row.id] == null || v[row.id] === "");
       if (bad) missing.push(q.id);
       continue;
     }
-    if (t === "grid_multiple" || t === "checkbox_grid") {
-      if (q.requireEachRow === false) continue;
+    if (t === "grid_multiple") {
+      if (!v || typeof v !== "object") {
+        missing.push(q.id);
+        continue;
+      }
       const rows = q.rows || [];
-      const bad = rows.some((row) => !v || !Array.isArray(v[row.id]) || v[row.id].length === 0);
+      if (q.requireEachRow === false) {
+        const any = rows.some((row) => Array.isArray(v[row.id]) && v[row.id].length > 0);
+        if (!any) missing.push(q.id);
+        continue;
+      }
+      const bad = rows.some((row) => !Array.isArray(v[row.id]) || v[row.id].length === 0);
       if (bad) missing.push(q.id);
       continue;
     }
@@ -652,7 +694,7 @@ function main() {
   const done = document.getElementById("survey-done");
 
   const params = new URLSearchParams(location.search);
-  const dataUrl = params.get("src") || "/data/questionnaire.json";
+  const dataUrl = params.get("src") || "/data/interview_questionnaire.json";
 
   loadSchema(dataUrl)
     .then((schema) => {

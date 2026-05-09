@@ -1,81 +1,217 @@
 {
-  "formId": "jwc-questionnaire-v1",
-  "title": "แบบสอบถามวิจัย",
-  "description": "แก้ไขไฟล์นี้ (`public/data/questionnaire.json`) เพื่อใส่หัวเรื่อง คำถาม และตัวเลือกจริง",
+  "formId": "jwc-questionnaire-v2-google-forms-like",
+  "title": "แบบสอบถามวิจัย — โครงคล้าย Google Forms",
+  "description": "แก้ไขไฟล์นี้ได้เลย\n\nชนิดคำถาม (type) รองรับทั้งชื่อสั้นและชื่อคล้าย Google Form:\n• single / multiple_choice — เลือกได้ข้อเดียว\n• multiple / checkboxes — เลือกได้หลายข้อ\n• dropdown / dropdown_list — เลือกจากรายการแบบเปิด\n• text_short / short_answer — คำตอบสั้น (ใส่ inputKind: email | url | tel ได้)\n• text_long / paragraph — คำตอบยาว\n• scale / linear_scale — สเกลแบบเลื่อน\n• rating — ให้คะแนนเป็นดาว (ตัวเลข)\n• number, date, time, datetime\n• grid_single / choice_grid — ตารางเลือกข้อเดียวต่อแถว\n• grid_multiple / checkbox_grid — ตารางเลือกหลายช่องต่อแถว\n• description / static_text — ข้อความอธิบาย (ไม่นับเลขข้อ)\n• image — แสดงรูป\n• divider — เส้นคั่น\n\nทางเลือกเพิ่ม: layout: horizontal (จัดตัวเลือกแนวนอน), allowOther + otherLabel (ตัวเลือก “อื่นๆ”), sections[].description",
   "sections": [
     {
-      "id": "section-demo",
-      "title": "ตัวอย่างโครงสร้าง",
+      "id": "intro-blocks",
+      "title": "คำอธิบายก่อนทำแบบฟอร์ม",
+      "description": "ข้อความหัวข้อหมวดยาวๆ ใส่ใน sections[].description ได้ (คล้ายคำอธิบายข้อใน Google Form)",
       "questions": [
         {
-          "id": "q-single-sample",
-          "type": "single",
+          "id": "intro-static",
+          "type": "description",
+          "content": "บล็อกนี้เป็น description — ไม่มีช่องตอบ และไม่ถูกนับเลขข้อถัดไป"
+        },
+        {
+          "id": "intro-banner",
+          "type": "image",
+          "imageUrl": "https://placehold.co/520x140/e8f5e9/1b5e20?text=รูปประกอบ",
+          "caption": "ใช้ type: image — ใส่ imageUrl / caption / alt",
+          "alt": "แบนเนอร์ตัวอย่าง"
+        },
+        {
+          "id": "intro-rule",
+          "type": "divider"
+        }
+      ]
+    },
+    {
+      "id": "choice-questions",
+      "title": "คำถามแบบเลือกคำตอบ",
+      "questions": [
+        {
+          "id": "qf-single",
+          "type": "multiple_choice",
           "required": true,
-          "prompt": "(ตัวอย่าง) เลือกคำตอบข้อเดียว",
-          "helpText": "ใช้ type: single เมื่อมีตัวเลือกแบบเลือกได้หนึ่งข้อ",
+          "prompt": "เลือกคำตอบได้ข้อเดียว (multiple_choice → เทียบเท่า Google)",
+          "helpText": "โครงสร้างเดียวกับ type: single",
           "options": [
-            { "id": "opt-a", "label": "ตัวเลือก A — แทนที่ด้วยข้อความจริง" },
-            { "id": "opt-b", "label": "ตัวเลือก B" },
-            { "id": "opt-c", "label": "ตัวเลือก C" }
+            { "id": "a", "label": "ตัวเลือก ก" },
+            { "id": "b", "label": "ตัวเลือก ข" },
+            { "id": "c", "label": "ตัวเลือก ค" }
           ]
         },
         {
-          "id": "q-multiple-sample",
-          "type": "multiple",
+          "id": "qf-single-row",
+          "type": "single",
           "required": false,
-          "prompt": "(ตัวอย่าง) เลือกได้หลายข้อ",
-          "helpText": "ใช้ type: multiple",
+          "layout": "horizontal",
+          "prompt": "แนวนอน — ใส่ layout: horizontal",
           "options": [
-            { "id": "m1", "label": "ข้อ 1" },
-            { "id": "m2", "label": "ข้อ 2" },
-            { "id": "m3", "label": "ข้อ 3" }
+            { "id": "x", "label": "ใช่" },
+            { "id": "y", "label": "ไม่ใช่" },
+            { "id": "z", "label": "ไม่แน่ใจ" }
           ]
         },
         {
-          "id": "q-text-short-sample",
+          "id": "qf-other",
+          "type": "single",
+          "required": false,
+          "prompt": "มีตัวเลือก “อื่นๆ” (พิมพ์เพิ่ม)",
+          "allowOther": true,
+          "otherChoiceLabel": "อื่นๆ โปรดระบุ:",
+          "otherPlaceholder": "พิมพ์ที่นี่",
+          "options": [
+            { "id": "o1", "label": "หมู่บ้าน A" },
+            { "id": "o2", "label": "หมู่บ้าน B" }
+          ]
+        },
+        {
+          "id": "qf-multi",
+          "type": "checkboxes",
+          "required": false,
+          "prompt": "เลือกได้หลายข้อ (checkboxes)",
+          "options": [
+            { "id": "t1", "label": "ทางเลือก 1" },
+            { "id": "t2", "label": "ทางเลือก 2" },
+            { "id": "t3", "label": "ทางเลือก 3" }
+          ]
+        },
+        {
+          "id": "qf-dropdown",
+          "type": "dropdown_list",
+          "required": true,
+          "prompt": "เลือกจากรายการแบบ Dropdown",
+          "placeholder": "-- เลือกระดับ --",
+          "options": [
+            { "id": "l1", "label": "ระดับต้น" },
+            { "id": "l2", "label": "ระดับกลาง" },
+            { "id": "l3", "label": "ระดับสูง" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "text-scale",
+      "title": "ข้อความ / ตัวเลข / เวลา",
+      "questions": [
+        {
+          "id": "qf-short",
+          "type": "short_answer",
+          "required": false,
+          "prompt": "คำตอบสั้น",
+          "placeholder": "พิมพ์ข้อความสั้นๆ",
+          "maxLength": 120
+        },
+        {
+          "id": "qf-email",
           "type": "text_short",
           "required": false,
-          "prompt": "(ตัวอย่าง) คำตอบสั้น",
-          "placeholder": "พิมพ์คำตอบสั้นๆ",
-          "maxLength": 200
+          "prompt": "อีเมล (inputKind: email)",
+          "inputKind": "email",
+          "placeholder": "name@example.com"
         },
         {
-          "id": "q-text-long-sample",
-          "type": "text_long",
+          "id": "qf-long",
+          "type": "paragraph",
           "required": false,
-          "prompt": "(ตัวอย่าง) คำตอบยาว",
-          "placeholder": "พิมพ์ความคิดเห็น…",
-          "maxLength": 2000,
-          "rows": 5
+          "prompt": "ความคิดเห็นแบบย่อหน้า",
+          "placeholder": "พิมพ์ได้หลายบรรทัด…",
+          "rows": 4,
+          "maxLength": 1500
         },
         {
-          "id": "q-scale-sample",
-          "type": "scale",
-          "required": true,
-          "prompt": "(ตัวอย่าง) ระดับความเห็น",
-          "helpText": "ใช้ type: scale — ปรับ min / max / step ได้",
+          "id": "qf-scale",
+          "type": "linear_scale",
+          "required": false,
+          "prompt": "แถบสเกล (linear_scale)",
           "min": 1,
-          "max": 5,
+          "max": 7,
           "step": 1,
-          "minLabel": "น้อยที่สุด",
-          "maxLabel": "มากที่สุด",
-          "default": 3
+          "minLabel": "ไม่เห็นด้วย",
+          "maxLabel": "เห็นด้วยอย่างยิ่ง",
+          "default": 4
         },
         {
-          "id": "q-number-sample",
+          "id": "qf-rating",
+          "type": "rating",
+          "required": false,
+          "prompt": "ให้คะแนน (ดาว)",
+          "helpText": "ปรับจำนวนดาวได้ด้วย maxStars (สูงสุด 10)",
+          "maxStars": 5
+        },
+        {
+          "id": "qf-num",
           "type": "number",
           "required": false,
-          "prompt": "(ตัวอย่าง) ตัวเลข",
-          "placeholder": "เช่น 42",
+          "prompt": "ตัวเลข",
           "min": 0,
-          "max": 120,
+          "max": 100,
           "step": 1
+        },
+        {
+          "id": "qf-date",
+          "type": "date",
+          "required": false,
+          "prompt": "วันที่"
+        },
+        {
+          "id": "qf-time",
+          "type": "time",
+          "required": false,
+          "prompt": "เวลา"
+        },
+        {
+          "id": "qf-datetime",
+          "type": "datetime",
+          "required": false,
+          "prompt": "วันและเวลา (datetime-local)"
+        }
+      ]
+    },
+    {
+      "id": "grids",
+      "title": "ตารางคำถาม (Grid)",
+      "questions": [
+        {
+          "id": "gf-grid-single",
+          "type": "choice_grid",
+          "required": false,
+          "prompt": "แต่ละแถวเลือกได้หนึ่งคอลัมน์ — requireEachRow (ค่าเริ่มต้น true) บังคับทุกแถว",
+          "rows": [
+            { "id": "r1", "label": "หัวข้อ ก" },
+            { "id": "r2", "label": "หัวข้อ ข" },
+            { "id": "r3", "label": "หัวข้อ ค" }
+          ],
+          "columns": [
+            { "id": "c1", "label": "น้อย" },
+            { "id": "c2", "label": "ปานกลาง" },
+            { "id": "c3", "label": "มาก" }
+          ]
+        },
+        {
+          "id": "gf-grid-multi",
+          "type": "checkbox_grid",
+          "required": false,
+          "prompt": "แต่ละแถวเลือกได้หลายคอลัมน์",
+          "requireEachRow": false,
+          "helpText": "requireEachRow: false = ไม่บังคับทุกแถว แต่ถ้า required: true จะต้องมีอย่างน้อยหนึ่งช่องในกริด",
+          "rows": [
+            { "id": "g1", "label": "พฤติกรรม 1" },
+            { "id": "g2", "label": "พฤติกรรม 2" }
+          ],
+          "columns": [
+            { "id": "k1", "label": "มี" },
+            { "id": "k2", "label": "ไม่มี" },
+            { "id": "k3", "label": "ไม่แน่ใจ" }
+          ]
         }
       ]
     },
     {
       "id": "section-empty-scaffold",
-      "title": "หมวดใหม่ (เพิ่มคำถามใน sections นี้)",
+      "title": "หมวดของคุณ (เพิ่มคำถามด้านล่าง)",
       "questions": []
     }
   ]
