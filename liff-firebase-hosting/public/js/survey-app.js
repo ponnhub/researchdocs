@@ -786,14 +786,15 @@ async function fetchMemberProfileForPrefill(isDevMode) {
   return snap.data();
 }
 
-async function saveResponseToFirestore(payload, isDevMode) {
-  if (isDevMode) return { skipped: true, reason: "dev_mode" };
+async function saveResponseToFirestore(payload, isDevMode, isTestMode) {
+  if (isDevMode && !isTestMode) return { skipped: true, reason: "dev_mode" };
   if (!isFirebaseConfigured()) return { skipped: true, reason: "firebase_not_configured" };
   try {
     const db = getOrInitDb();
     await addDoc(collection(db, "tenants", tenantDocId, "interviewResponses"), {
       ...payload,
       createdAt: serverTimestamp(),
+      isTestSubmission: isTestMode === true,
       source: isLikelyExternalBrowser() ? "external_browser" : "line_client",
       respondent: {
         fullRankName: payload.answers?.["q1-0"] || "",
@@ -831,6 +832,7 @@ function main() {
 
   const params = new URLSearchParams(location.search);
   const dataUrl = params.get("src") || "/data/interview_questionnaire.json";
+  const isTestMode = params.get("test") === "1";
 
   loadSchema(dataUrl)
     .then(async (schema) => {
@@ -890,10 +892,12 @@ function main() {
       answers,
     };
 
-    saveResponseToFirestore(payload, isDevMode).then((res) => {
+    saveResponseToFirestore(payload, isDevMode, isTestMode).then((res) => {
       if (!doneSave) return;
       if (res?.saved) {
-        doneSave.textContent = "บันทึกคำตอบเข้าระบบเรียบร้อย";
+        doneSave.textContent = isTestMode
+          ? "บันทึกข้อมูลทดสอบเข้าระบบเรียบร้อย (ไม่นำไปสรุปผลหลัก)"
+          : "บันทึกคำตอบเข้าระบบเรียบร้อย";
       } else if (res?.skipped) {
         doneSave.textContent = "บันทึกเฉพาะในเครื่อง (โหมดทดสอบ)";
       } else {
@@ -909,28 +913,6 @@ function main() {
 
     form.hidden = true;
     done.hidden = false;
-    document.getElementById("survey-done-json").textContent = JSON.stringify(payload, null, 2);
-
-    document.getElementById("survey-download-json").onclick = () => {
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `${schema.formId || "answers"}-${Date.now()}.json`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-    };
-
-    document.getElementById("survey-reset").onclick = () => {
-      done.hidden = true;
-      form.hidden = false;
-      form.reset();
-      document.querySelectorAll(".survey-range").forEach((r) => {
-        r.dispatchEvent(new Event("input"));
-      });
-      document.querySelectorAll(".survey-other-row").forEach((row) => {
-        row.hidden = true;
-      });
-    };
   });
 }
 

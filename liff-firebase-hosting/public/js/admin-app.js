@@ -149,6 +149,12 @@ function renderKpi(rows) {
   document.getElementById("kpi-risk-avg").textContent = String(avgRisk);
 }
 
+function splitTestRows(rows) {
+  const realRows = rows.filter((r) => r.isTestSubmission !== true);
+  const testRows = rows.filter((r) => r.isTestSubmission === true);
+  return { realRows, testRows };
+}
+
 function renderCharts(rows) {
   const exp = toChartData(countBy(rows, (r) => r.answers?.["q1-2"]), EXPERIENCE_LABELS);
   const ready = toChartData(countBy(rows, (r) => r.answers?.["q3-3"]), READY_LABELS);
@@ -219,9 +225,17 @@ function renderSubmissions(rows) {
 
 async function renderDashboard() {
   const rows = await loadResponses();
-  renderKpi(rows);
-  renderCharts(rows);
-  renderSubmissions(rows);
+  const { realRows, testRows } = splitTestRows(rows);
+  renderKpi(realRows);
+  renderCharts(realRows);
+  renderSubmissions(realRows);
+  const host = document.getElementById("admin-submissions");
+  if (host && testRows.length) {
+    const note = document.createElement("p");
+    note.className = "muted small";
+    note.textContent = `มีข้อมูลทดสอบ ${testRows.length} รายการ (ไม่ถูกรวมในสรุปผลหลัก)`;
+    host.prepend(note);
+  }
 }
 
 function unlock() {

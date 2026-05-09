@@ -60,13 +60,24 @@
       </form>
 
       <section id="survey-done" class="card" hidden>
-        <h2 class="card__h">บันทึกคำตอบแล้ว (ฝั่งเบราว์เซอร์)</h2>
+        <h2 class="card__h">ขอบคุณสำหรับการตอบแบบสัมภาษณ์</h2>
         <p id="survey-done-save-status" class="muted small"></p>
-        <p class="muted small">ข้อมูลด้านล่างพร้อมดาวน์โหลดเป็น JSON สำหรับงานวิจัย</p>
-        <pre id="survey-done-json" class="survey-json-out"></pre>
-        <div class="survey-done-actions">
-          <button type="button" class="btn btn--primary" id="survey-download-json">ดาวน์โหลด .json</button>
-          <button type="button" class="btn btn--ghost" id="survey-reset">กรอกใหม่</button>
+        <p class="muted">
+          หากท่านสนใจเป็นผู้ร่วมพัฒนา และให้ข้อเสนอแนะเพื่อการพัฒนาระบบในระยะถัดไป
+          สามารถกดลิงก์ด้านล่าง หรือสแกน QR code เพื่อเข้าร่วมกลุ่ม LINE ได้
+        </p>
+        <p class="survey-card-actions">
+          <a class="btn btn--primary" href="https://line.me/ti/g/hM8CSMRRCG" target="_blank" rel="noopener"
+            >เข้าร่วมกลุ่ม LINE</a
+          >
+        </p>
+        <div class="card card--center">
+          <img
+            src="https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=https%3A%2F%2Fline.me%2Fti%2Fg%2FhM8CSMRRCG"
+            alt="QR code สำหรับเข้าร่วมกลุ่ม LINE"
+            width="260"
+            height="260"
+          />
         </div>
       </section>
     </main>
