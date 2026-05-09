@@ -1,0 +1,82 @@
+{
+  "formId": "jwc-questionnaire-v1",
+  "title": "แบบสอบถามวิจัย",
+  "description": "แก้ไขไฟล์นี้ (`public/data/questionnaire.json`) เพื่อใส่หัวเรื่อง คำถาม และตัวเลือกจริง",
+  "sections": [
+    {
+      "id": "section-demo",
+      "title": "ตัวอย่างโครงสร้าง",
+      "questions": [
+        {
+          "id": "q-single-sample",
+          "type": "single",
+          "required": true,
+          "prompt": "(ตัวอย่าง) เลือกคำตอบข้อเดียว",
+          "helpText": "ใช้ type: single เมื่อมีตัวเลือกแบบเลือกได้หนึ่งข้อ",
+          "options": [
+            { "id": "opt-a", "label": "ตัวเลือก A — แทนที่ด้วยข้อความจริง" },
+            { "id": "opt-b", "label": "ตัวเลือก B" },
+            { "id": "opt-c", "label": "ตัวเลือก C" }
+          ]
+        },
+        {
+          "id": "q-multiple-sample",
+          "type": "multiple",
+          "required": false,
+          "prompt": "(ตัวอย่าง) เลือกได้หลายข้อ",
+          "helpText": "ใช้ type: multiple",
+          "options": [
+            { "id": "m1", "label": "ข้อ 1" },
+            { "id": "m2", "label": "ข้อ 2" },
+            { "id": "m3", "label": "ข้อ 3" }
+          ]
+        },
+        {
+          "id": "q-text-short-sample",
+          "type": "text_short",
+          "required": false,
+          "prompt": "(ตัวอย่าง) คำตอบสั้น",
+          "placeholder": "พิมพ์คำตอบสั้นๆ",
+          "maxLength": 200
+        },
+        {
+          "id": "q-text-long-sample",
+          "type": "text_long",
+          "required": false,
+          "prompt": "(ตัวอย่าง) คำตอบยาว",
+          "placeholder": "พิมพ์ความคิดเห็น…",
+          "maxLength": 2000,
+          "rows": 5
+        },
+        {
+          "id": "q-scale-sample",
+          "type": "scale",
+          "required": true,
+          "prompt": "(ตัวอย่าง) ระดับความเห็น",
+          "helpText": "ใช้ type: scale — ปรับ min / max / step ได้",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "minLabel": "น้อยที่สุด",
+          "maxLabel": "มากที่สุด",
+          "default": 3
+        },
+        {
+          "id": "q-number-sample",
+          "type": "number",
+          "required": false,
+          "prompt": "(ตัวอย่าง) ตัวเลข",
+          "placeholder": "เช่น 42",
+          "min": 0,
+          "max": 120,
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "section-empty-scaffold",
+      "title": "หมวดใหม่ (เพิ่มคำถามใน sections นี้)",
+      "questions": []
+    }
+  ]
+}

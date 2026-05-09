@@ -1,0 +1,12 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ตัวอย่างเท่านั้น — ปรับให้เข้มตามความปลอดภัยจริง (เช่น Auth + custom token ผูก LINE UID)
+    // Path: tenants/JWC/members/{lineUserId}
+    match /tenants/{tenantId}/members/{memberId} {
+      allow read: if tenantId == "JWC";
+      allow write: if false;
+    }
+  }
+}

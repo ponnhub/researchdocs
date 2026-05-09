@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>JWC — โปรไฟล์สมาชิก</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles/main.css" />
+    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div id="dev-banner" class="dev-banner" role="status" hidden>
+        โหมดพัฒนา — แสดงข้อมูลจำลอง (ไม่เรียก LIFF/Firestore)
+      </div>
+      <h1 class="topbar__title">สมาชิก JWC</h1>
+      <p class="topbar__sub" id="topbar-sub">ข้อมูลจาก Firestore</p>
+    </header>
+
+    <main class="main">
+      <section id="state-loading" class="card card--center">
+        <p class="spinner" aria-busy="true">กำลังโหลด…</p>
+      </section>
+
+      <section id="state-error" class="card card--error" hidden>
+        <h2 class="card__h">เกิดข้อผิดพลาด</h2>
+        <p id="error-message" class="card__msg"></p>
+      </section>
+
+      <section id="profile-card" class="card" hidden>
+        <div class="profile-head">
+          <img id="avatar" class="profile-head__avatar" alt="" width="96" height="96" hidden />
+          <div>
+            <h2 class="card__h">ข้อมูลผู้ใช้</h2>
+            <p class="muted small">path: tenants / JWC / members / {LINE User ID}</p>
+          </div>
+        </div>
+        <dl id="profile-fields" class="field-grid"></dl>
+      </section>
+
+      <section id="questionnaire-next" class="card">
+        <h2 class="card__h">แบบสอบถาม</h2>
+        <p class="muted">
+          คำถามและตัวเลือกกำหนดใน <code class="inline-code">public/data/questionnaire.json</code>
+        </p>
+        <p class="survey-card-actions">
+          <a class="btn btn--primary" href="/survey.html">เปิดแบบฟอร์ม</a>
+        </p>
+      </section>
+    </main>
+
+    <script type="module" src="/js/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>JWC — แบบสอบถาม</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles/main.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div id="dev-banner" class="dev-banner" role="status" hidden>
+        โหมดพัฒนา — โหลด JSON จาก Hosting เหมือน production
+      </div>
+      <nav class="topbar__nav">
+        <a href="/index.html" class="topbar__link">← โปรไฟล์</a>
+      </nav>
+      <h1 class="topbar__title">แบบสอบถาม</h1>
+      <p class="topbar__sub muted small">
+        คำถามมาจาก <code class="inline-code">/data/questionnaire.json</code>
+        · เปลี่ยนไฟล์ด้วย <code class="inline-code">?src=/data/ชื่ออื่น.json</code>
+      </p>
+    </header>
+
+    <main class="main">
+      <div id="survey-loading" class="card card--center">
+        <p class="spinner" aria-busy="true">กำลังโหลดคำถาม…</p>
+      </div>
+
+      <section id="survey-error" class="card card--error" hidden>
+        <h2 class="card__h">โหลดแบบฟอร์มไม่สำเร็จ</h2>
+        <p id="survey-error-msg" class="card__msg"></p>
+      </section>
+
+      <form id="survey-form" class="survey-page" hidden>
+        <div class="card survey-intro">
+          <h2 id="survey-title" class="card__h survey-intro__title"></h2>
+          <p id="survey-desc" class="muted survey-intro__desc"></p>
+        </div>
+
+        <div id="survey-sections" class="survey-sections"></div>
+
+        <div class="card survey-actions">
+          <button type="submit" class="btn btn--primary">ส่งคำตอบ</button>
+          <p class="muted small survey-actions__hint">
+            ขั้นถัดไป: เชื่อมส่งเข้า Firestore ตาม userId / formId
+          </p>
+        </div>
+      </form>
+
+      <section id="survey-done" class="card" hidden>
+        <h2 class="card__h">บันทึกคำตอบแล้ว (ฝั่งเบราว์เซอร์)</h2>
+        <p class="muted small">ข้อมูลด้านล่างพร้อมดาวน์โหลดเป็น JSON สำหรับงานวิจัย</p>
+        <pre id="survey-done-json" class="survey-json-out"></pre>
+        <div class="survey-done-actions">
+          <button type="button" class="btn btn--primary" id="survey-download-json">ดาวน์โหลด .json</button>
+          <button type="button" class="btn btn--ghost" id="survey-reset">กรอกใหม่</button>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/js/survey-app.js"></script>
+  </body>
+</html>
