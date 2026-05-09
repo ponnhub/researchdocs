@@ -11,6 +11,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/styles/main.css" />
+    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   </head>
   <body>
     <header class="topbar">
@@ -22,9 +23,7 @@
       </nav>
       <h1 class="topbar__title">แบบสัมภาษณ์ / แบบสอบถาม</h1>
       <p id="survey-topbar-devpaths" class="topbar__sub muted small" hidden>
-        โหมดพัฒนา —
-        <code class="inline-code">/data/interview_questionnaire.json</code>
-        · แบบตัวอย่าง: <code class="inline-code">?src=/data/questionnaire.json</code>
+        โหมดพัฒนา
       </p>
     </header>
 
@@ -49,7 +48,7 @@
         <div class="card survey-actions">
           <button type="submit" class="btn btn--primary">ส่งคำตอบ</button>
           <p id="survey-firestore-hint" class="muted small survey-actions__hint" hidden>
-            (dev) ขั้นถัดไป: เชื่อมส่งเข้า Firestore ตาม userId / formId
+            (dev) ขั้นถัดไป: เชื่อมระบบบันทึกคำตอบอัตโนมัติ
           </p>
         </div>
       </form>

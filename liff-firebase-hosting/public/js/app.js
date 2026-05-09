@@ -22,7 +22,7 @@ function showDevBanner(on) {
   const el = document.getElementById("dev-banner");
   if (el) el.hidden = !on;
   const sub = document.getElementById("topbar-sub");
-  if (sub) sub.textContent = on ? "ข้อมูลจำลอง (dev)" : "ข้อมูลจาก Firestore";
+  if (sub) sub.textContent = on ? "ข้อมูลจำลอง (dev)" : "ข้อมูลสมาชิก";
   const qh = document.getElementById("index-questionnaire-devhint");
   if (qh) qh.hidden = !on;
 }
@@ -60,21 +60,10 @@ function fmtTs(value) {
 }
 
 const FIELD_LABELS = [
-  ["displayName", "ชื่อแสดง"],
   ["nickname", "ชื่อเล่น"],
-  ["fullname", "ชื่อ–สกุล"],
-  ["fullrankname", "ยศ / ชื่อเต็ม"],
-  ["rank", "ยศ"],
+  ["fullrankname", "ยศชื่อสกุล"],
   ["position", "ตำแหน่ง"],
   ["group", "กลุ่ม"],
-  ["jwcId", "JWC ID"],
-  ["afaps", "AFAPS"],
-  ["phone", "โทรศัพท์"],
-  ["userId", "LINE User ID"],
-  ["photoUrl", "รูป (photoUrl)"],
-  ["pictureUrl", "รูป (pictureUrl)"],
-  ["mappedAt", "วันที่บันทึกข้อมูล"],
-  ["updatedAt", "อัปเดตล่าสุด"],
 ];
 
 function renderProfile(data) {
@@ -103,18 +92,6 @@ function renderProfile(data) {
     SELECTORS.fields.append(dt, dd);
   }
 
-  const seen = new Set(FIELD_LABELS.map(([k]) => k));
-  for (const key of Object.keys(data).sort()) {
-    if (seen.has(key)) continue;
-    const val = data[key];
-    if (val === undefined || val === null || val === "") continue;
-    const dt = document.createElement("dt");
-    dt.textContent = key;
-    const dd = document.createElement("dd");
-    dd.textContent = typeof val === "object" ? JSON.stringify(val) : String(val);
-    SELECTORS.fields.append(dt, dd);
-  }
-
   show("profile");
 }
 
@@ -129,18 +106,18 @@ async function main() {
   }
 
   if (!firebaseConfig?.apiKey || firebaseConfig.apiKey.includes("YOUR_")) {
-    setError("ยังไม่ได้ตั้งค่า Firebase ใน public/js/firebase-config.js (หรือเปิดโหมด dev: localhost หรือ ?dev=1)");
+    setError("ระบบยังไม่พร้อมใช้งาน กรุณาลองใหม่อีกครั้ง");
     return;
   }
   if (!liffId || liffId.includes("YOUR_")) {
-    setError("ยังไม่ได้ตั้งค่า liffId ใน firebase-config.js (หรือเปิดโหมด dev: localhost หรือ ?dev=1)");
+    setError("ระบบยังไม่พร้อมใช้งาน กรุณาลองใหม่อีกครั้ง");
     return;
   }
 
   try {
     await liff.init({ liffId });
   } catch (e) {
-    setError("LIFF init ล้มเหลว: " + (e.message || e));
+    setError("ไม่สามารถเริ่มต้นระบบได้ในขณะนี้");
     return;
   }
 
@@ -154,7 +131,7 @@ async function main() {
     const profile = await liff.getProfile();
     userId = profile.userId;
   } catch (e) {
-    setError("ไม่สามารถดึงโปรไฟล์ LINE: " + (e.message || e));
+    setError("ไม่สามารถโหลดข้อมูลผู้ใช้งานได้ในขณะนี้");
     return;
   }
 
@@ -166,19 +143,13 @@ async function main() {
   try {
     snap = await getDoc(ref);
   } catch (e) {
-    setError(
-      "Firestore: " +
-        (e.code || "") +
-        " " +
-        (e.message || e) +
-        " — ตรวจสอบ Firestore rules และว่าเปิดใช้ Firestore ในโปรเจกต์แล้ว"
-    );
+    setError("ไม่สามารถโหลดข้อมูลผู้ใช้งานได้ในขณะนี้");
     return;
   }
 
   const docExists = typeof snap.exists === "function" ? snap.exists() : snap.exists;
   if (!docExists) {
-    setError(`ไม่พบเอกสารสำหรับผู้ใช้นี้ใน members/${userId}`);
+    setError("ยังไม่พบข้อมูลผู้ใช้งานในระบบ");
     return;
   }
 

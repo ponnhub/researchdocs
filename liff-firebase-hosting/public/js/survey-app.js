@@ -2,6 +2,10 @@
  * โหลด public/data/questionnaire.json แล้วเรนเดอร์แบบฟอร์ม (โครงคล้าย Google Forms)
  * เปลี่ยนไฟล์คำถาม: ?src=/data/อื่น.json
  */
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { firebaseConfig, liffId, tenantDocId } from "./firebase-config.js";
+
 function useDevMockData() {
   const qs = new URLSearchParams(location.search);
   if (qs.get("prod") === "1") return false;
@@ -693,8 +697,70 @@ function renderSchema(schema) {
   }
 }
 
+function isFirebaseConfigured() {
+  return !!firebaseConfig?.apiKey && !firebaseConfig.apiKey.includes("YOUR_");
+}
+
+function isLiffConfigured() {
+  return !!liffId && !liffId.includes("YOUR_");
+}
+
+function composeFullRankName(member) {
+  if (!member || typeof member !== "object") return "";
+  if (member.fullrankname) return String(member.fullrankname).trim();
+  if (member.rank && member.fullname) return `${member.rank} ${member.fullname}`.trim();
+  if (member.fullname) return String(member.fullname).trim();
+  if (member.displayName) return String(member.displayName).trim();
+  return "";
+}
+
+function prefillInterviewFields(form, member) {
+  if (!member || typeof member !== "object") return;
+  const fullRankName = composeFullRankName(member);
+  const position = member.position ? String(member.position).trim() : "";
+
+  const nameInput = form.querySelector('input[name="q_q1-0"]');
+  if (nameInput && !nameInput.value && fullRankName) {
+    nameInput.value = fullRankName;
+  }
+
+  const positionInput = form.querySelector('input[name="q_q1-1"]');
+  if (positionInput && !positionInput.value && position) {
+    positionInput.value = position;
+  }
+}
+
+async function fetchMemberProfileForPrefill(isDevMode) {
+  // local/dev mode intentionally stays offline for quick UI iteration
+  if (isDevMode) return null;
+  if (!isFirebaseConfigured() || !isLiffConfigured()) return null;
+  if (!window.liff) return null;
+
+  // If user opens outside LINE app, skip LIFF auth/prefill to keep UX simple.
+  if (!liff.isInClient()) {
+    return null;
+  }
+  await liff.init({ liffId });
+  if (!liff.isLoggedIn()) {
+    return null;
+  }
+
+  const profile = await liff.getProfile();
+  const userId = profile?.userId;
+  if (!userId) return null;
+
+  const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const ref = doc(db, "tenants", tenantDocId, "members", userId);
+  const snap = await getDoc(ref);
+  const exists = typeof snap.exists === "function" ? snap.exists() : snap.exists;
+  if (!exists) return null;
+  return snap.data();
+}
+
 function main() {
-  applySurveyDevChrome(useDevMockData());
+  const isDevMode = useDevMockData();
+  applySurveyDevChrome(isDevMode);
 
   const form = document.getElementById("survey-form");
   const loading = document.getElementById("survey-loading");
@@ -706,12 +772,19 @@ function main() {
   const dataUrl = params.get("src") || "/data/interview_questionnaire.json";
 
   loadSchema(dataUrl)
-    .then((schema) => {
+    .then(async (schema) => {
       loading.hidden = true;
       errEl.hidden = true;
       renderSchema(schema);
       window.__questionnaireSchema = schema;
       form.hidden = false;
+
+      try {
+        const member = await fetchMemberProfileForPrefill(isDevMode);
+        prefillInterviewFields(form, member);
+      } catch (_) {
+        // Keep form usable even if LIFF/Firestore prefill fails.
+      }
     })
     .catch((err) => {
       loading.hidden = true;
