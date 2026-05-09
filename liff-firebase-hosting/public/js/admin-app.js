@@ -1,6 +1,6 @@
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getFirestore, collection, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-import { firebaseConfig, tenantDocId } from "./firebase-config.js";
+import { firebaseConfig, tenantDocId, devForceMock } from "./firebase-config.js";
 
 const ADMIN_PIN = "6767";
 
@@ -34,10 +34,11 @@ let lastAllRowsForExport = [];
 let interviewQuestionLabels = null;
 let interviewQuestionLabelsPromise = null;
 
-function isLocalDev() {
-  const h = location.hostname;
+/** แดชบอร์ดจำลอง — เฉพาะเมื่อขอด้วย URL หรือ devForceMock */
+function useMockDashboard() {
+  if (devForceMock === true) return true;
   const qs = new URLSearchParams(location.search);
-  return h === "localhost" || h === "127.0.0.1" || qs.get("dev") === "1";
+  return qs.get("dev") === "1" || qs.get("mock") === "1";
 }
 
 function buildMockResponses() {
@@ -75,7 +76,7 @@ function buildMockResponses() {
     id: `mock_${i + 1}`,
     formId: "jwc-interview",
     submittedAt: new Date(Date.now() - i * 86400000).toISOString(),
-    source: "localhost_mock",
+    source: "dev_mock",
     respondent: {
       fullRankName: name,
       position: positions[i % positions.length],
@@ -108,7 +109,7 @@ function extractFirestoreIndexUrl(err) {
 }
 
 async function loadResponses() {
-  if (isLocalDev()) {
+  if (useMockDashboard()) {
     return buildMockResponses();
   }
   const db = getDb();
@@ -282,7 +283,7 @@ function renderDashboard(rows) {
 }
 
 function startRealtimeDashboard() {
-  if (isLocalDev()) {
+  if (useMockDashboard()) {
     renderDashboard(buildMockResponses());
     renderActiveRespondents([]);
     return;

@@ -13,14 +13,12 @@ import {
   deleteDoc,
   serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-import { firebaseConfig, liffId, tenantDocId } from "./firebase-config.js";
+import { firebaseConfig, liffId, tenantDocId, devForceMock } from "./firebase-config.js";
 
 function useDevMockData() {
+  if (devForceMock === true) return true;
   const qs = new URLSearchParams(location.search);
-  if (qs.get("prod") === "1") return false;
-  if (qs.get("dev") === "1" || qs.get("mock") === "1") return true;
-  const h = location.hostname;
-  return h === "localhost" || h === "127.0.0.1";
+  return qs.get("dev") === "1" || qs.get("mock") === "1";
 }
 
 function showDevBanner(on) {

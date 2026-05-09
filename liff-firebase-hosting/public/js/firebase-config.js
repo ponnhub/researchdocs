@@ -1,12 +1,11 @@
 /**
  * ใส่ค่าจริงจาก Firebase Console (Project settings) และ LINE Developers (LIFF ID)
  *
- * โหมดพัฒนา (ข้อมูลจำลอง ไม่เรียก LIFF/Firestore):
- *   - เปิดจาก localhost / 127.0.0.1
- *   - หรือใส่ ?dev=1 ใน URL (เช่นบน Hosting preview)
- * บังคับโปรดักชัน: ?prod=1 บน localhost จะพยายามเรียกของจริง (ต้องตั้งค่าด้านล่างให้ครบ)
+ * ค่าเริ่มต้น (รวม localhost): ใช้ Firebase / LIFF / Firestore จริง
  *
- * ถ้าต้องการบังคับ mock บนโดเมนจริงชั่วคราว (อย่าปล่อย true ตอน production):
+ * โหมดข้อมูลจำลอง (ไม่บันทึก Firestore บางจุด / แดชบอร์ดจำลอง):
+ *   - ใส่ ?dev=1 หรือ ?mock=1 ใน URL
+ *   - หรือตั้ง devForceMock เป็น true ด้านล่าง (อย่าเปิดบน production)
  */
 export const devForceMock = false;
 

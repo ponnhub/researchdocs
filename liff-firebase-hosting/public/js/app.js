@@ -12,10 +12,7 @@ import { getDevMockProfile } from "./dev-mock-profile.js";
 function useDevMockData() {
   if (devForceMock === true) return true;
   const qs = new URLSearchParams(location.search);
-  if (qs.get("prod") === "1") return false;
-  if (qs.get("dev") === "1" || qs.get("mock") === "1") return true;
-  const h = location.hostname;
-  return h === "localhost" || h === "127.0.0.1";
+  return qs.get("dev") === "1" || qs.get("mock") === "1";
 }
 
 function isLikelyExternalBrowser() {
