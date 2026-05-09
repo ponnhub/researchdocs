@@ -9,6 +9,8 @@ import {
   getDoc,
   collection,
   addDoc,
+  setDoc,
+  deleteDoc,
   serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import { firebaseConfig, liffId, tenantDocId } from "./firebase-config.js";
@@ -749,6 +751,17 @@ function getOrInitDb() {
   return getFirestore(app);
 }
 
+function buildActiveSessionId() {
+  if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+  return `sess_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+}
+
+function currentRespondentDraft(form) {
+  const fullRankName = (form.querySelector('input[name="q_q1-0"]')?.value || "").trim();
+  const position = (form.querySelector('input[name="q_q1-1"]')?.value || "").trim();
+  return { fullRankName, position };
+}
+
 function extractFirestoreIndexUrl(err) {
   const msg = String(err?.message || err || "");
   const m = msg.match(/https:\/\/console\.firebase\.google\.com\/[^\s)]+/);
@@ -811,6 +824,40 @@ async function saveResponseToFirestore(payload, isDevMode, isTestMode) {
   }
 }
 
+function startActiveTracking(form, isDevMode) {
+  if (isDevMode || !isFirebaseConfigured()) return { stop: () => {} };
+  const db = getOrInitDb();
+  const activeId = buildActiveSessionId();
+  const ref = doc(db, "tenants", tenantDocId, "interviewActive", activeId);
+
+  const touch = () => {
+    const who = currentRespondentDraft(form);
+    setDoc(
+      ref,
+      {
+        ...who,
+        lastSeenAt: serverTimestamp(),
+        startedAt: serverTimestamp(),
+        source: isLikelyExternalBrowser() ? "external_browser" : "line_client",
+      },
+      { merge: true }
+    ).catch(() => {});
+  };
+
+  touch();
+  const timer = setInterval(touch, 20000);
+  const onInput = () => touch();
+  form.addEventListener("input", onInput);
+
+  const stop = () => {
+    clearInterval(timer);
+    form.removeEventListener("input", onInput);
+    deleteDoc(ref).catch(() => {});
+  };
+  window.addEventListener("beforeunload", stop, { once: true });
+  return { stop };
+}
+
 function main() {
   const isDevMode = useDevMockData();
   applySurveyDevChrome(isDevMode);
@@ -833,6 +880,7 @@ function main() {
   const params = new URLSearchParams(location.search);
   const dataUrl = params.get("src") || "/data/interview_questionnaire.json";
   const isTestMode = params.get("test") === "1";
+  let activeTracker = { stop: () => {} };
 
   loadSchema(dataUrl)
     .then(async (schema) => {
@@ -845,6 +893,7 @@ function main() {
       } else {
         form.hidden = false;
       }
+      activeTracker = startActiveTracking(form, isDevMode);
 
       try {
         const member = await fetchMemberProfileForPrefill(isDevMode);
@@ -913,6 +962,7 @@ function main() {
 
     form.hidden = true;
     done.hidden = false;
+    activeTracker.stop();
   });
 }
 

@@ -1,5 +1,5 @@
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { getFirestore, collection, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import { firebaseConfig, tenantDocId } from "./firebase-config.js";
 
 const ADMIN_PIN = "6767";
@@ -25,6 +25,8 @@ const CHANNEL_LABELS = {
   app4: "Signal",
   app5: "Teams / Slack",
 };
+
+const chartRefs = {};
 
 function isLocalDev() {
   const h = location.hostname;
@@ -169,22 +171,26 @@ function renderCharts(rows) {
     { ...CHANNEL_LABELS, other: "อื่นๆ" }
   );
 
-  new Chart(document.getElementById("chart-exp"), {
+  for (const key of Object.keys(chartRefs)) {
+    if (chartRefs[key]) chartRefs[key].destroy();
+  }
+
+  chartRefs.exp = new Chart(document.getElementById("chart-exp"), {
     type: "bar",
     data: { labels: exp.labels, datasets: [{ label: "จำนวนคน", data: exp.values, backgroundColor: "#06c755" }] },
     options: { responsive: true, plugins: { legend: { display: false } } },
   });
-  new Chart(document.getElementById("chart-channel"), {
+  chartRefs.channel = new Chart(document.getElementById("chart-channel"), {
     type: "doughnut",
     data: { labels: channels.labels, datasets: [{ data: channels.values }] },
     options: { responsive: true },
   });
-  new Chart(document.getElementById("chart-ready"), {
+  chartRefs.ready = new Chart(document.getElementById("chart-ready"), {
     type: "bar",
     data: { labels: ready.labels, datasets: [{ label: "จำนวนคน", data: ready.values, backgroundColor: "#2e7d32" }] },
     options: { responsive: true, plugins: { legend: { display: false } } },
   });
-  new Chart(document.getElementById("chart-risk"), {
+  chartRefs.risk = new Chart(document.getElementById("chart-risk"), {
     type: "line",
     data: { labels: risk.labels, datasets: [{ label: "จำนวนคน", data: risk.values, borderColor: "#ef5350", fill: false }] },
     options: { responsive: true },
@@ -223,8 +229,33 @@ function renderSubmissions(rows) {
   });
 }
 
-async function renderDashboard() {
-  const rows = await loadResponses();
+function renderActiveRespondents(rows) {
+  const host = document.getElementById("admin-active-respondents");
+  host.innerHTML = "";
+  const now = Date.now();
+  const active = rows.filter((r) => {
+    const t = r.lastSeenAt?.toDate ? r.lastSeenAt.toDate().getTime() : 0;
+    return t && now - t < 120000;
+  });
+  if (!active.length) {
+    host.innerHTML = '<p class="muted">ขณะนี้ยังไม่มีผู้ที่กำลังตอบแบบสัมภาษณ์</p>';
+    return;
+  }
+  active
+    .sort((a, b) => (b.lastSeenAt?.seconds || 0) - (a.lastSeenAt?.seconds || 0))
+    .forEach((r) => {
+      const card = document.createElement("article");
+      card.className = "admin-submission card";
+      card.innerHTML = `
+        <p class="muted small">ผู้ให้ข้อมูล: ${fmt(r.fullRankName || "ไม่ระบุ")}</p>
+        <p class="muted small">ตำแหน่ง: ${fmt(r.position || "-")}</p>
+        <p class="muted small">อัปเดตล่าสุด: ${fmt(r.lastSeenAt?.toDate ? r.lastSeenAt.toDate().toLocaleString("th-TH") : "-")}</p>
+      `;
+      host.append(card);
+    });
+}
+
+function renderDashboard(rows) {
   const { realRows, testRows } = splitTestRows(rows);
   renderKpi(realRows);
   renderCharts(realRows);
@@ -238,20 +269,56 @@ async function renderDashboard() {
   }
 }
 
+function startRealtimeDashboard() {
+  if (isLocalDev()) {
+    renderDashboard(buildMockResponses());
+    renderActiveRespondents([]);
+    return;
+  }
+  const db = getDb();
+  onSnapshot(
+    collection(db, "tenants", tenantDocId, "interviewResponses"),
+    (snap) => {
+      const rows = [];
+      snap.forEach((d) => rows.push({ id: d.id, ...d.data() }));
+      rows.sort((a, b) => String(b.submittedAt || "").localeCompare(String(a.submittedAt || "")));
+      renderDashboard(rows);
+    },
+    (e) => {
+      const link = extractFirestoreIndexUrl(e);
+      document.getElementById("admin-submissions").innerHTML = `
+        <p class="card__msg">โหลดข้อมูลไม่สำเร็จ</p>
+        ${
+          link
+            ? `<p class="muted small">Firestore ต้องสร้างดัชนีก่อน: <a href="${link}" target="_blank" rel="noopener">กดสร้างดัชนี (index)</a></p>`
+            : `<p class="muted small">${String(e?.message || e)}</p>`
+        }
+      `;
+    }
+  );
+  onSnapshot(collection(db, "tenants", tenantDocId, "interviewActive"), (snap) => {
+    const rows = [];
+    snap.forEach((d) => rows.push({ id: d.id, ...d.data() }));
+    renderActiveRespondents(rows);
+  });
+}
+
 function unlock() {
   document.getElementById("admin-pin-card").hidden = true;
   document.getElementById("admin-dashboard").hidden = false;
-  renderDashboard().catch((e) => {
+  try {
+    startRealtimeDashboard();
+  } catch (e) {
     const link = extractFirestoreIndexUrl(e);
     document.getElementById("admin-submissions").innerHTML = `
-      <p class="card__msg">โหลดข้อมูลไม่สำเร็จ</p>
-      ${
-        link
-          ? `<p class="muted small">Firestore ต้องสร้างดัชนีก่อน: <a href="${link}" target="_blank" rel="noopener">กดสร้างดัชนี (index)</a></p>`
-          : `<p class="muted small">${String(e?.message || e)}</p>`
-      }
-    `;
-  });
+        <p class="card__msg">โหลดข้อมูลไม่สำเร็จ</p>
+        ${
+          link
+            ? `<p class="muted small">Firestore ต้องสร้างดัชนีก่อน: <a href="${link}" target="_blank" rel="noopener">กดสร้างดัชนี (index)</a></p>`
+            : `<p class="muted small">${String(e?.message || e)}</p>`
+        }
+      `;
+  }
 }
 
 function setupPinGate() {
