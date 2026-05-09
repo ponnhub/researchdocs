@@ -23,6 +23,8 @@ function showDevBanner(on) {
   if (el) el.hidden = !on;
   const sub = document.getElementById("topbar-sub");
   if (sub) sub.textContent = on ? "ข้อมูลจำลอง (dev)" : "ข้อมูลจาก Firestore";
+  const qh = document.getElementById("index-questionnaire-devhint");
+  if (qh) qh.hidden = !on;
 }
 
 const SELECTORS = {

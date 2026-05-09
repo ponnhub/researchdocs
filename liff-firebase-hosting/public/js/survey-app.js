@@ -15,6 +15,15 @@ function showDevBanner(on) {
   if (el) el.hidden = !on;
 }
 
+/** เฉพาะ dev: ข้อความ path ไฟล์, hint เกี่ยวกับ Firestore ฯลฯ — บน Hosting ผู้ใช้จะไม่เห็น */
+function applySurveyDevChrome(isDev) {
+  showDevBanner(isDev);
+  const paths = document.getElementById("survey-topbar-devpaths");
+  if (paths) paths.hidden = !isDev;
+  const fireHint = document.getElementById("survey-firestore-hint");
+  if (fireHint) fireHint.hidden = !isDev;
+}
+
 function el(tag, className, attrs = {}) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -685,7 +694,7 @@ function renderSchema(schema) {
 }
 
 function main() {
-  showDevBanner(useDevMockData());
+  applySurveyDevChrome(useDevMockData());
 
   const form = document.getElementById("survey-form");
   const loading = document.getElementById("survey-loading");
