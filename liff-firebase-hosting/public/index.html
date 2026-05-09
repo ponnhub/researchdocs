@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>JWC — โปรไฟล์สมาชิก</title>
+    <title>JWC67 — ระบบแบบสัมภาษณ์</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -18,29 +18,23 @@
       <div id="dev-banner" class="dev-banner" role="status" hidden>
         โหมดพัฒนา — แสดงข้อมูลจำลอง (ไม่เรียก LIFF/Firestore)
       </div>
-      <h1 class="topbar__title" id="topbar-title">สมาชิก JWC67</h1>
-      <p class="topbar__sub" id="topbar-sub">ข้อมูลสมาชิก</p>
+      <div class="topbar__row">
+        <div>
+          <h1 class="topbar__title" id="topbar-title">ระบบแบบสัมภาษณ์ JWC67</h1>
+          <p class="topbar__sub" id="topbar-sub">สำหรับผู้ให้ข้อมูล</p>
+        </div>
+        <img id="topbar-avatar" class="topbar__avatar" alt="" width="38" height="38" hidden />
+      </div>
     </header>
 
     <main class="main">
       <section id="state-loading" class="card card--center">
-        <p class="spinner" aria-busy="true">กำลังโหลด…</p>
+        <p class="spinner" aria-busy="true">ระบบแบบสัมภาษณ์กำลังเตรียมข้อมูล…</p>
       </section>
 
       <section id="state-error" class="card card--error" hidden>
-        <h2 class="card__h">เกิดข้อผิดพลาด</h2>
+        <h2 class="card__h">ระบบแบบสัมภาษณ์ยังไม่พร้อมใช้งาน</h2>
         <p id="error-message" class="card__msg"></p>
-      </section>
-
-      <section id="profile-card" class="card" hidden>
-        <div class="profile-head">
-          <img id="avatar" class="profile-head__avatar" alt="" width="96" height="96" hidden />
-          <div>
-            <h2 class="card__h">ข้อมูลผู้ใช้</h2>
-            <p class="muted small">รายละเอียดผู้ใช้งาน</p>
-          </div>
-        </div>
-        <dl id="profile-fields" class="field-grid"></dl>
       </section>
 
       <section id="questionnaire-next" class="card">

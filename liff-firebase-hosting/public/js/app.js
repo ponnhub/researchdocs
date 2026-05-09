@@ -27,9 +27,9 @@ function showDevBanner(on) {
   const el = document.getElementById("dev-banner");
   if (el) el.hidden = !on;
   const title = document.getElementById("topbar-title");
-  if (title) title.textContent = "สมาชิก JWC67";
+  if (title) title.textContent = "ระบบแบบสัมภาษณ์ JWC67";
   const sub = document.getElementById("topbar-sub");
-  if (sub) sub.textContent = on ? "ข้อมูลจำลอง (dev)" : "ข้อมูลสมาชิก";
+  if (sub) sub.textContent = on ? "ข้อมูลจำลอง (dev)" : "สำหรับผู้ให้ข้อมูล";
   const qh = document.getElementById("index-questionnaire-devhint");
   if (qh) qh.hidden = !on;
 }
@@ -37,14 +37,12 @@ function showDevBanner(on) {
 const SELECTORS = {
   loading: document.getElementById("state-loading"),
   error: document.getElementById("state-error"),
-  profile: document.getElementById("profile-card"),
   errorMessage: document.getElementById("error-message"),
-  avatar: document.getElementById("avatar"),
-  fields: document.getElementById("profile-fields"),
+  avatar: document.getElementById("topbar-avatar"),
 };
 
 function show(which) {
-  ["loading", "error", "profile"].forEach((key) => {
+  ["loading", "error"].forEach((key) => {
     const el = SELECTORS[key];
     if (el) el.hidden = key !== which;
   });
@@ -66,13 +64,6 @@ function fmtTs(value) {
   return String(value);
 }
 
-const FIELD_LABELS = [
-  ["nickname", "ชื่อเล่น"],
-  ["fullrankname", "ยศชื่อสกุล"],
-  ["position", "ตำแหน่ง"],
-  ["group", "กลุ่ม"],
-];
-
 function renderProfile(data) {
   const photo = data.photoUrl || data.pictureUrl;
   if (photo) {
@@ -82,24 +73,7 @@ function renderProfile(data) {
     SELECTORS.avatar.hidden = true;
     SELECTORS.avatar.removeAttribute("src");
   }
-
-  SELECTORS.fields.innerHTML = "";
-  for (const [key, label] of FIELD_LABELS) {
-    let val = data[key];
-    if (val === undefined || val === null || val === "") continue;
-    if (key === "mappedAt" || key === "updatedAt") val = fmtTs(val);
-    if ((key === "photoUrl" || key === "pictureUrl") && typeof val === "string") {
-      val = val.length > 48 ? val.slice(0, 48) + "…" : val;
-    }
-
-    const dt = document.createElement("dt");
-    dt.textContent = label;
-    const dd = document.createElement("dd");
-    dd.textContent = String(val);
-    SELECTORS.fields.append(dt, dd);
-  }
-
-  show("profile");
+  show("ready");
 }
 
 async function main() {
@@ -123,10 +97,10 @@ async function main() {
 
   if (isLikelyExternalBrowser()) {
     const title = document.getElementById("topbar-title");
-    if (title) title.textContent = "แบบสัมภาษณ์";
+    if (title) title.textContent = "ระบบแบบสัมภาษณ์ JWC67";
     const sub = document.getElementById("topbar-sub");
     if (sub) sub.hidden = true;
-    show("profile");
+    show("ready");
     return;
   }
 

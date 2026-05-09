@@ -205,6 +205,7 @@ function renderQuestion(q, displayIndex) {
       const row = el("label", "survey-option");
       const inp = el("input", "", { type: "radio", name: inputName, value: opt.id, id });
       if (q.required && !(q.allowOther === true)) inp.required = true;
+      if (opt.checked === true || q.default === opt.id) inp.checked = true;
       row.append(inp);
       const span = el("span", "");
       span.textContent = opt.label ?? opt.id;
@@ -250,6 +251,7 @@ function renderQuestion(q, displayIndex) {
       const id = `${inputName}_${opt.id}`;
       const row = el("label", "survey-option");
       const inp = el("input", "", { type: "checkbox", name: `${inputName}[]`, value: opt.id, id });
+      if (opt.checked === true) inp.checked = true;
       row.append(inp);
       const span = el("span", "");
       span.textContent = opt.label ?? opt.id;

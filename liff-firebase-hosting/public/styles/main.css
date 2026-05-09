@@ -39,6 +39,13 @@ body {
   padding: 1rem 1.25rem;
 }
 
+.topbar__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
 .topbar__title {
   margin: 0;
   font-size: 1.35rem;
@@ -49,6 +56,15 @@ body {
   margin: 0.25rem 0 0;
   font-size: 0.9rem;
   color: var(--muted);
+}
+
+.topbar__avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
 }
 
 .main {
@@ -112,11 +128,6 @@ body {
   object-fit: cover;
   border: 2px solid var(--border);
   flex-shrink: 0;
-}
-
-/* ซ่อนบล็อกข้อมูลผู้ใช้บนหน้า index ตาม requirement ล่าสุด */
-#profile-card {
-  display: none !important;
 }
 
 .field-grid {
