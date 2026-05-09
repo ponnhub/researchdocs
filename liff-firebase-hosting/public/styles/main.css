@@ -114,6 +114,11 @@ body {
   flex-shrink: 0;
 }
 
+/* ซ่อนบล็อกข้อมูลผู้ใช้บนหน้า index ตาม requirement ล่าสุด */
+#profile-card {
+  display: none !important;
+}
+
 .field-grid {
   display: grid;
   grid-template-columns: minmax(7rem, 38%) 1fr;

@@ -19,6 +19,11 @@ function showDevBanner(on) {
   if (el) el.hidden = !on;
 }
 
+function isLikelyExternalBrowser() {
+  const ua = (navigator.userAgent || "").toLowerCase();
+  return !ua.includes(" line/");
+}
+
 /** เฉพาะ dev: ข้อความ path ไฟล์, hint เกี่ยวกับ Firestore ฯลฯ — บน Hosting ผู้ใช้จะไม่เห็น */
 function applySurveyDevChrome(isDev) {
   showDevBanner(isDev);
@@ -733,6 +738,7 @@ function prefillInterviewFields(form, member) {
 async function fetchMemberProfileForPrefill(isDevMode) {
   // local/dev mode intentionally stays offline for quick UI iteration
   if (isDevMode) return null;
+  if (isLikelyExternalBrowser()) return null;
   if (!isFirebaseConfigured() || !isLiffConfigured()) return null;
   if (!window.liff) return null;
 
@@ -767,9 +773,17 @@ function main() {
 
   const form = document.getElementById("survey-form");
   const loading = document.getElementById("survey-loading");
+  const startCard = document.getElementById("survey-start");
+  const startBtn = document.getElementById("survey-start-btn");
   const errEl = document.getElementById("survey-error");
   const errMsg = document.getElementById("survey-error-msg");
   const done = document.getElementById("survey-done");
+  const externalBrowser = isLikelyExternalBrowser();
+
+  if (externalBrowser) {
+    loading.hidden = true;
+    startCard.hidden = false;
+  }
 
   const params = new URLSearchParams(location.search);
   const dataUrl = params.get("src") || "/data/interview_questionnaire.json";
@@ -780,7 +794,11 @@ function main() {
       errEl.hidden = true;
       renderSchema(schema);
       window.__questionnaireSchema = schema;
-      form.hidden = false;
+      if (externalBrowser) {
+        startBtn.disabled = false;
+      } else {
+        form.hidden = false;
+      }
 
       try {
         const member = await fetchMemberProfileForPrefill(isDevMode);
@@ -791,9 +809,19 @@ function main() {
     })
     .catch((err) => {
       loading.hidden = true;
+      startCard.hidden = true;
       errEl.hidden = false;
       errMsg.textContent = err.message || String(err);
     });
+
+  if (startBtn) {
+    startBtn.disabled = true;
+    startBtn.addEventListener("click", () => {
+      startCard.hidden = true;
+      form.hidden = false;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();

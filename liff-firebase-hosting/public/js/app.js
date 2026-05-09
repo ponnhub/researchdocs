@@ -18,9 +18,16 @@ function useDevMockData() {
   return h === "localhost" || h === "127.0.0.1";
 }
 
+function isLikelyExternalBrowser() {
+  const ua = (navigator.userAgent || "").toLowerCase();
+  return !ua.includes(" line/");
+}
+
 function showDevBanner(on) {
   const el = document.getElementById("dev-banner");
   if (el) el.hidden = !on;
+  const title = document.getElementById("topbar-title");
+  if (title) title.textContent = "สมาชิก JWC67";
   const sub = document.getElementById("topbar-sub");
   if (sub) sub.textContent = on ? "ข้อมูลจำลอง (dev)" : "ข้อมูลสมาชิก";
   const qh = document.getElementById("index-questionnaire-devhint");
@@ -114,16 +121,19 @@ async function main() {
     return;
   }
 
+  if (isLikelyExternalBrowser()) {
+    const title = document.getElementById("topbar-title");
+    if (title) title.textContent = "แบบสัมภาษณ์";
+    const sub = document.getElementById("topbar-sub");
+    if (sub) sub.hidden = true;
+    show("profile");
+    return;
+  }
+
   try {
     await liff.init({ liffId });
   } catch (e) {
     setError("ไม่สามารถเริ่มต้นระบบได้ในขณะนี้");
-    return;
-  }
-
-  // External browser: do not force LIFF login; keep page usable.
-  if (!liff.isInClient()) {
-    show("profile");
     return;
   }
 
