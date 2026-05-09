@@ -28,6 +28,12 @@ const CHANNEL_LABELS = {
 
 const chartRefs = {};
 
+/** สำหรับส่งออก — อัปเดตทุกครั้งที่มี snapshot / mock */
+let lastAllRowsForExport = [];
+
+let interviewQuestionLabels = null;
+let interviewQuestionLabelsPromise = null;
+
 function isLocalDev() {
   const h = location.hostname;
   const qs = new URLSearchParams(location.search);
@@ -256,16 +262,22 @@ function renderActiveRespondents(rows) {
 }
 
 function renderDashboard(rows) {
+  lastAllRowsForExport = Array.isArray(rows) ? rows : [];
   const { realRows, testRows } = splitTestRows(rows);
   renderKpi(realRows);
   renderCharts(realRows);
   renderSubmissions(realRows);
   const host = document.getElementById("admin-submissions");
   if (host && testRows.length) {
+    const existing = host.querySelector("[data-admin-test-note]");
+    if (existing) existing.remove();
     const note = document.createElement("p");
     note.className = "muted small";
+    note.dataset.adminTestNote = "1";
     note.textContent = `มีข้อมูลทดสอบ ${testRows.length} รายการ (ไม่ถูกรวมในสรุปผลหลัก)`;
     host.prepend(note);
+  } else if (host) {
+    host.querySelector("[data-admin-test-note]")?.remove();
   }
 }
 
@@ -300,6 +312,308 @@ function startRealtimeDashboard() {
     const rows = [];
     snap.forEach((d) => rows.push({ id: d.id, ...d.data() }));
     renderActiveRespondents(rows);
+  });
+}
+
+function stampForFilename() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}`;
+}
+
+/** แปลงค่า Firestore / วัตถุพิเศษให้เหมาะกับ JSON และ CSV */
+function normalizeExportValue(v) {
+  if (v == null) return v;
+  if (typeof v.toDate === "function") {
+    try {
+      return v.toDate().toISOString();
+    } catch {
+      return String(v);
+    }
+  }
+  if (typeof v === "object" && typeof v.seconds === "number" && v.type === "firestore/timestamp/1.0") {
+    return new Date(v.seconds * 1000).toISOString();
+  }
+  if (Array.isArray(v)) return v.map(normalizeExportValue);
+  if (typeof v === "object" && v.constructor === Object) {
+    const o = {};
+    for (const [k, val] of Object.entries(v)) o[k] = normalizeExportValue(val);
+    return o;
+  }
+  return v;
+}
+
+function normalizeRowForExport(row) {
+  const out = { ...row };
+  for (const k of Object.keys(out)) {
+    out[k] = normalizeExportValue(out[k]);
+  }
+  return out;
+}
+
+function csvEscape(cell) {
+  const s = cell == null ? "" : String(cell);
+  if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+  return s;
+}
+
+function formatAnswerPlain(v) {
+  if (v == null || v === "") return "";
+  if (Array.isArray(v)) return v.join("; ");
+  if (typeof v === "object") return JSON.stringify(v);
+  return String(v);
+}
+
+async function ensureInterviewQuestionLabels() {
+  if (interviewQuestionLabels) return interviewQuestionLabels;
+  if (!interviewQuestionLabelsPromise) {
+    interviewQuestionLabelsPromise = fetch("/data/interview_questionnaire.json")
+      .then((r) => {
+        if (!r.ok) throw new Error("โหลดไฟล์คำถามไม่สำเร็จ");
+        return r.json();
+      })
+      .then((schema) => {
+        const m = new Map();
+        for (const sec of schema.sections || []) {
+          for (const q of sec.questions || []) {
+            if (q.id) m.set(q.id, (q.prompt || q.id).replace(/\s+/g, " ").trim());
+          }
+        }
+        return m;
+      })
+      .finally(() => {
+        interviewQuestionLabelsPromise = null;
+      });
+  }
+  interviewQuestionLabels = await interviewQuestionLabelsPromise;
+  return interviewQuestionLabels;
+}
+
+function collectAnswerKeys(rows) {
+  const keys = new Set();
+  rows.forEach((r) => {
+    const ans = r.answers && typeof r.answers === "object" ? r.answers : {};
+    Object.keys(ans).forEach((k) => keys.add(k));
+  });
+  return [...keys].sort();
+}
+
+function rowsToCsv(rows, labelMap) {
+  const norm = rows.map(normalizeRowForExport);
+  const ansKeys = collectAnswerKeys(norm);
+  const baseCols = [
+    "id",
+    "submittedAt",
+    "createdAt",
+    "source",
+    "isTestSubmission",
+    "respondent_fullRankName",
+    "respondent_position",
+  ];
+  const headers = [...baseCols, ...ansKeys.map((k) => labelMap.get(k) || k)];
+  const lines = [headers.map(csvEscape).join(",")];
+  for (const r of norm) {
+    const ans = r.answers && typeof r.answers === "object" ? r.answers : {};
+    const row = [
+      r.id,
+      r.submittedAt ?? "",
+      r.createdAt ?? "",
+      r.source ?? "",
+      r.isTestSubmission === true ? "true" : r.isTestSubmission === false ? "false" : "",
+      r.respondent?.fullRankName ?? "",
+      r.respondent?.position ?? "",
+      ...ansKeys.map((k) => formatAnswerPlain(ans[k])),
+    ];
+    lines.push(row.map(csvEscape).join(","));
+  }
+  return lines.join("\r\n");
+}
+
+function consentYesCount(rows) {
+  return rows.filter((r) => {
+    const v = r.answers?.["q3-5"];
+    if (Array.isArray(v)) return v.includes("consent_yes");
+    if (v && typeof v === "object" && Array.isArray(v.choices)) return v.choices.includes("consent_yes");
+    return false;
+  }).length;
+}
+
+function buildMarkdownReport(rows, labelMap) {
+  const norm = rows.map(normalizeRowForExport);
+  const total = norm.length;
+  const cy = consentYesCount(norm);
+  const risks = norm.map((r) => Number(r.answers?.["q2-3"])).filter((n) => Number.isFinite(n));
+  const avgRisk = risks.length ? (risks.reduce((a, b) => a + b, 0) / risks.length).toFixed(2) : "-";
+
+  const expCounts = countBy(norm, (r) => r.answers?.["q1-2"]);
+  const readyCounts = countBy(norm, (r) => r.answers?.["q3-3"]);
+  const riskDist = countBy(norm, (r) => r.answers?.["q2-3"]);
+  const chCounts = countBy(norm, (r) => {
+    const v = r.answers?.["q1-3"];
+    if (Array.isArray(v)) return v;
+    if (v && typeof v === "object") return [...(v.choices || []), ...(v.other ? ["other"] : [])];
+    return [];
+  });
+
+  const lines = [];
+  lines.push("# สรุปผลแบบสัมภาษณ์ JWC67");
+  lines.push("");
+  lines.push(`สร้างเมื่อ: ${new Date().toLocaleString("th-TH", { timeZone: "Asia/Bangkok" })}`);
+  lines.push("");
+  lines.push("## ภาพรวมเชิงปริมาณ");
+  lines.push("");
+  lines.push(`- จำนวนชุดคำตอบ: **${total}**`);
+  lines.push(`- ผู้ยินยอมให้ใช้ข้อมูล (ข้อยินยอม): **${cy}** / ${total || "-"}`);
+  lines.push(`- ค่าเฉลี่ยระดับความเสี่ยง (ข้อถาม q2-3): **${avgRisk}**`);
+  lines.push("");
+  lines.push("### ระยะเวลาปฏิบัติงาน (q1-2)");
+  lines.push("");
+  for (const [k, n] of [...expCounts.entries()].sort(byCountDesc)) {
+    lines.push(`- ${EXPERIENCE_LABELS[k] || k}: ${n}`);
+  }
+  lines.push("");
+  lines.push("### ช่องทางดิจิทัล (q1-3)");
+  lines.push("");
+  for (const [k, n] of [...chCounts.entries()].sort(byCountDesc)) {
+    lines.push(`- ${CHANNEL_LABELS[k] || (k === "other" ? "อื่นๆ" : k)}: ${n}`);
+  }
+  lines.push("");
+  lines.push("### ความพร้อมปรับตัว (q3-3)");
+  lines.push("");
+  for (const [k, n] of [...readyCounts.entries()].sort(byCountDesc)) {
+    lines.push(`- ${READY_LABELS[k] || k}: ${n}`);
+  }
+  lines.push("");
+  lines.push("### ระดับความเสี่ยงที่เลือก (q2-3)");
+  lines.push("");
+  for (const [k, n] of [...riskDist.entries()].sort((a, b) => String(a[0]).localeCompare(String(b[0])))) {
+    lines.push(`- ระดับ ${k}: ${n} คน`);
+  }
+  lines.push("");
+  lines.push("## รายละเอียดแต่ละชุดคำตอบ");
+  lines.push("");
+
+  norm.forEach((r, i) => {
+    const who = r.respondent?.fullRankName || r.answers?.["q1-0"] || "ไม่ระบุชื่อ";
+    const pos = r.respondent?.position || r.answers?.["q1-1"] || "-";
+    lines.push(`### ชุดที่ ${i + 1}: ${who}`);
+    lines.push("");
+    lines.push(`- **ตำแหน่ง:** ${pos}`);
+    lines.push(`- **แหล่งที่มา:** ${r.source || "-"}`);
+    lines.push(`- **เวลาส่ง:** ${r.submittedAt || "-"}`);
+    lines.push(`- **รหัสเอกสาร:** \`${r.id}\``);
+    if (r.isTestSubmission) lines.push("- *(ข้อมูลทดสอบ)*");
+    lines.push("");
+    const ans = r.answers && typeof r.answers === "object" ? r.answers : {};
+    const qids = Object.keys(ans).sort();
+    for (const qid of qids) {
+      const title = labelMap.get(qid) || qid;
+      lines.push(`#### ${title}`);
+      lines.push("");
+      lines.push(String(formatAnswerPlain(ans[qid]) || "(ว่าง)").trim() || "(ว่าง)");
+      lines.push("");
+    }
+    lines.push("---");
+    lines.push("");
+  });
+
+  return lines.join("\n");
+}
+
+function triggerDownload(filename, blob) {
+  const a = document.createElement("a");
+  const url = URL.createObjectURL(blob);
+  a.href = url;
+  a.download = filename;
+  a.rel = "noopener";
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+async function loadJsZip() {
+  const mod = await import("https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm");
+  return mod.default;
+}
+
+async function runAdminExport() {
+  const status = document.getElementById("admin-export-status");
+  const wantMd = document.getElementById("admin-exp-md")?.checked;
+  const wantCsv = document.getElementById("admin-exp-csv")?.checked;
+  const wantJson = document.getElementById("admin-exp-json")?.checked;
+  const includeTest = document.getElementById("admin-exp-include-test")?.checked;
+
+  if (!wantMd && !wantCsv && !wantJson) {
+    status.textContent = "กรุณาเลือกอย่างน้อยหนึ่งรูปแบบไฟล์";
+    return;
+  }
+
+  const all = lastAllRowsForExport;
+  const rows = includeTest ? [...all] : splitTestRows(all).realRows;
+
+  status.textContent = "กำลังเตรียมไฟล์…";
+  let labelMap;
+  try {
+    labelMap = await ensureInterviewQuestionLabels();
+  } catch {
+    labelMap = new Map();
+  }
+
+  const stamp = stampForFilename();
+  const base = `jwc67-interview_${stamp}`;
+  const files = [];
+
+  if (wantJson) {
+    const body = JSON.stringify(rows.map(normalizeRowForExport), null, 2);
+    files.push({ name: `${base}.json`, blob: new Blob([body], { type: "application/json;charset=utf-8" }) });
+  }
+  if (wantCsv) {
+    const csv = rowsToCsv(rows, labelMap);
+    files.push({ name: `${base}.csv`, blob: new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }) });
+  }
+  if (wantMd) {
+    const md = buildMarkdownReport(rows, labelMap);
+    files.push({ name: `${base}.md`, blob: new Blob([md], { type: "text/markdown;charset=utf-8" }) });
+  }
+
+  try {
+    if (files.length === 1) {
+      triggerDownload(files[0].name, files[0].blob);
+    } else {
+      const JSZip = await loadJsZip();
+      const zip = new JSZip();
+      for (const f of files) zip.file(f.name, f.blob);
+      const zipped = await zip.generateAsync({ type: "blob" });
+      triggerDownload(`jwc67-interview-export_${stamp}.zip`, zipped);
+    }
+    status.textContent = rows.length ? `ส่งออกแล้ว ${rows.length} ชุดคำตอบ` : "ส่งออกแล้ว (ยังไม่มีข้อมูลในชุดที่เลือก)";
+  } catch (e) {
+    status.textContent = `ส่งออกไม่สำเร็จ: ${String(e?.message || e)}`;
+  }
+}
+
+function setupAdminExportUi() {
+  const md = document.getElementById("admin-exp-md");
+  const csv = document.getElementById("admin-exp-csv");
+  const json = document.getElementById("admin-exp-json");
+  const btnAll = document.getElementById("admin-exp-select-all");
+  const btnNone = document.getElementById("admin-exp-select-none");
+  const btnDef = document.getElementById("admin-exp-default");
+  const go = document.getElementById("admin-export-btn");
+
+  const setAll = (on) => {
+    if (md) md.checked = on;
+    if (csv) csv.checked = on;
+    if (json) json.checked = on;
+  };
+
+  btnAll?.addEventListener("click", () => setAll(true));
+  btnNone?.addEventListener("click", () => setAll(false));
+  btnDef?.addEventListener("click", () => setAll(true));
+
+  go?.addEventListener("click", () => {
+    void runAdminExport();
   });
 }
 
@@ -342,4 +656,5 @@ function setupPinGate() {
   });
 }
 
+setupAdminExportUi();
 setupPinGate();

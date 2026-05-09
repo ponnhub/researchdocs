@@ -54,6 +54,43 @@
           </div>
         </section>
 
+        <section class="card">
+          <h2 class="card__h">ส่งออกข้อมูล</h2>
+          <p class="muted small">
+            เลือกรูปแบบไฟล์ที่ต้องการดาวน์โหลด ค่าเริ่มต้นคือ Markdown, CSV และ JSON ทั้งสามแบบ
+          </p>
+          <div class="admin-export-toolbar muted small">
+            <button type="button" class="admin-export-link" id="admin-exp-select-all">เลือกทั้งหมด</button>
+            <span aria-hidden="true">·</span>
+            <button type="button" class="admin-export-link" id="admin-exp-select-none">ไม่เลือก</button>
+            <span aria-hidden="true">·</span>
+            <button type="button" class="admin-export-link" id="admin-exp-default">ค่าเริ่มต้น</button>
+          </div>
+          <fieldset class="admin-export-formats">
+            <legend class="admin-export-legend">รูปแบบไฟล์</legend>
+            <label class="admin-export-label">
+              <input type="checkbox" id="admin-exp-md" checked />
+              Markdown (.md) — สรุปภาพรวมและคำตอบแต่ละฉบับ
+            </label>
+            <label class="admin-export-label">
+              <input type="checkbox" id="admin-exp-csv" checked />
+              CSV (.csv) — นำเข้า Excel / วิเคราะห์เชิงตัวเลข
+            </label>
+            <label class="admin-export-label">
+              <input type="checkbox" id="admin-exp-json" checked />
+              JSON (.json) — ข้อมูลดิบครบถ้วน
+            </label>
+          </fieldset>
+          <label class="admin-export-label admin-export-label--solo">
+            <input type="checkbox" id="admin-exp-include-test" />
+            รวมข้อมูลทดสอบ (เช่น การส่งเมื่อใส่พารามิเตอร์ <code class="admin-export-code">test=1</code> ใน URL)
+          </label>
+          <div class="admin-export-actions">
+            <button type="button" id="admin-export-btn" class="btn btn--primary">ดาวน์โหลดไฟล์ที่เลือก</button>
+            <span id="admin-export-status" class="muted small" aria-live="polite"></span>
+          </div>
+        </section>
+
         <section class="admin-chart-grid">
           <article class="card">
             <h3 class="card__h">ประสบการณ์การทำงาน</h3>
