@@ -11,15 +11,17 @@
 export const devForceMock = false;
 
 export const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT.appspot.com",
-  messagingSenderId: "000000000000",
-  appId: "1:000000000000:web:xxxxxxxxxxxxxxxx",
+  apiKey: "AIzaSyC30fV5z_Ec71tnpTwR7JyJGK0l5Br3Lew",
+  authDomain: "rtafsandbox.firebaseapp.com",
+  databaseURL: "https://rtafsandbox.firebaseio.com",
+  projectId: "rtafsandbox",
+  storageBucket: "rtafsandbox.appspot.com",
+  messagingSenderId: "916675373334",
+  appId: "1:916675373334:web:2259c08a17ead9af510837",
+  measurementId: "G-7LN2QWCZ4F"
 };
 
-export const liffId = "YOUR_LIFF_ID";
+export const liffId = "2008455295-A3cZ9h18";
 
 /** Document ID ใต้ collection tenants (ตาม Console: tenants → JWC) */
 export const tenantDocId = "JWC";

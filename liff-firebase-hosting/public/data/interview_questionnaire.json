@@ -8,10 +8,16 @@
       "title": "ส่วนที่ 1 — ข้อมูลทั่วไป",
       "questions": [
         {
+          "id": "q1-0",
+          "type": "short_answer",
+          "required": true,
+          "prompt": "ยศ ชื่อ-สกุล ของผู้ให้ข้อมูล"
+        },
+        {
           "id": "q1-1",
           "type": "short_answer",
           "required": true,
-          "prompt": "ตำแหน่งและหน้าที่ความรับผิดชอบของท่านในปัจจุบัน"
+          "prompt": "ตำแหน่งปัจจุบัน"
         },
         {
           "id": "q1-2",

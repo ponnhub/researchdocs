@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "jwc-thesis-survey",
     "public": "public",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "headers": [
