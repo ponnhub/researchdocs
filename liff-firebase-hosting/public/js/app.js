@@ -121,6 +121,12 @@ async function main() {
     return;
   }
 
+  // External browser: do not force LIFF login; keep page usable.
+  if (!liff.isInClient()) {
+    show("profile");
+    return;
+  }
+
   if (!liff.isLoggedIn()) {
     liff.login();
     return;

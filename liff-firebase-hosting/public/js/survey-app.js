@@ -736,12 +736,15 @@ async function fetchMemberProfileForPrefill(isDevMode) {
   if (!isFirebaseConfigured() || !isLiffConfigured()) return null;
   if (!window.liff) return null;
 
-  // If user opens outside LINE app, skip LIFF auth/prefill to keep UX simple.
+  await liff.init({ liffId });
+
+  // If opened outside LINE app, skip LIFF auth/prefill and let user fill manually.
   if (!liff.isInClient()) {
     return null;
   }
-  await liff.init({ liffId });
+
   if (!liff.isLoggedIn()) {
+    liff.login();
     return null;
   }
 
