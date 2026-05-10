@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-โหลด ms word format guidelines/รวม 3 บท บทที่ 1- 3.docx เป็นฐาน ล้างเนื้อหาเดิม
+โหลด ms word format guidelines/น.อ.เฉลิมพล ปรีดารัตน์_เล่มสอบ.docx เป็นฐาน ล้างเนื้อหาเดิม
 แล้วสร้างบท ๑-๕ พร้อมบรรณานุกรมจาก refs.docx
 ใช้ ZWSP + thaiDistribute ตามหลักในโฟลเดอร์คู่มือ
 """
@@ -29,7 +29,7 @@ from thesis_docx_utils import (
 )
 
 _BASE = os.path.dirname(os.path.abspath(__file__))
-STARTER = os.path.join(_BASE, "รวม 3 บท บทที่ 1- 3.docx")
+STARTER = os.path.join(_BASE, "น.อ.เฉลิมพล ปรีดารัตน์_เล่มสอบ.docx")
 REFS = os.path.join(_BASE, "refs.docx")
 
 THAI_NUM = str.maketrans("0123456789", "๐๑๒๓๔๕๖๗๘๙")
